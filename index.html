@@ -54,6 +54,8 @@
   .chip.live { color: var(--accent); }
   .chip.delayed { color: #fff; background: var(--red); border-color: var(--red); }
   .chip.setting { color: #142014; background: #e8c66a; border-color: #e8c66a; }
+  button.chip { min-height: 0; line-height: 1.35; cursor: pointer; }
+  .vubtn.off { color: var(--dim); text-decoration: line-through; }
   .chip.replay { color: #fff; background: var(--blue); border-color: var(--blue); }
 
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -116,6 +118,7 @@
   <div class="subrow">
     <span class="chip" id="volChip">Vol --</span>
     <span class="chip" id="delayChip">--</span>
+    <button class="chip vubtn" id="vuBtn">VU on</button>
   </div>
 </section>
 
@@ -186,7 +189,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-11-27h';
+window.PAGE_VERSION = '2026-11-27i';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -440,6 +443,7 @@ async function connect(reuse) {
       catch (e) { log('INFO', `no ${name} characteristic (firmware older than 1.0.2-ble3)`); }
     }
     radio.favorites = null; radio.favRev = null; radio.settings = null; radio.display = null;
+    vuOn = true; // connect() subscribes to everything again
     connected = true;
     gattQueue = Promise.resolve();
     for (const name of Object.keys(chars)) await readChar(name);
@@ -551,6 +555,9 @@ function render(forceSettings) {
     const match = (radio.favorites || []).some((f) => f.freq === radio.freq);
     fs.value = match ? String(radio.freq) : '';
   }
+  const vb = $('vuBtn');
+  vb.textContent = vuOn ? 'VU on' : 'VU off';
+  vb.classList.toggle('off', !vuOn);
   // Settings: show what the radio reports (a refused change snaps back)
   const card = $('settingsCard');
   card.hidden = on && !chars.settings;
@@ -578,6 +585,7 @@ function render(forceSettings) {
 
   const delayed = radio.delay > 0 || replay;
   document.querySelectorAll('section.card button, #tuneInput, #volSlider, section.card select').forEach((b) => { b.disabled = !on; });
+  vb.disabled = !on || !chars.display;
   if (on) {
     fs.disabled = !radio.favorites || !radio.favorites.length;
     document.querySelectorAll('#settingsCard select').forEach((sel) => { sel.disabled = !radio.settings; });
@@ -613,6 +621,22 @@ const HEART = new Path2D('M641.75,388.43c15.97-22.68,45.23,13.46.47,36.74-.29.15
 const HEART_BOX = { x: 617.2003, y: 381.2374, w: 48.7944, h: 44.0451 };
 const INK = '#212d21', DARK = '#293129', UNLIT = '#949e8c';
 let needleShown = 0, lastFrame = 0;
+// VU stream on/off (A/B noise test): off = the phone unsubscribes from the Display
+// value, so the radio sends no display updates at all.
+let vuOn = true;
+$('vuBtn').onclick = async () => {
+  if (!connected || !chars.display) return;
+  vuOn = !vuOn;
+  render();
+  try {
+    if (vuOn) { await enqueue('notify display', () => chars.display.startNotifications()); log('INFO', 'VU stream ON - radio sends display updates (~20/s)'); }
+    else {
+      await enqueue('stop display', () => chars.display.stopNotifications());
+      if (radio.display) radio.display.vu = 0;
+      log('INFO', 'VU stream OFF - radio sends no display updates');
+    }
+  } catch (e) { toast('Couldn\u2019t change the VU stream \u2014 see the debug log.'); }
+};
 function textTracked(ctx, str, x, y, tracking) { // centred, per-glyph spacing like the firmware
   const w = [...str].reduce((a, ch) => a + ctx.measureText(ch).width, 0) + tracking * (str.length - 1);
   let cx = x - w / 2;
@@ -705,9 +729,10 @@ if (DEMO) {
   class FakeChar extends EventTarget {
     constructor(name, sim) { super(); this.name = name; this.sim = sim; }
     async readValue() { return this.value = new DataView(this.sim.bytes(this.name).buffer); }
-    async startNotifications() {}
+    async startNotifications() { this.muted = false; }
+    async stopNotifications() { this.muted = true; }
     async writeValueWithResponse(buf) { await new Promise((r) => setTimeout(r, 40)); this.sim.write(this.name, new Uint8Array(buf)); }
-    push() { this.value = new DataView(this.sim.bytes(this.name).buffer); this.dispatchEvent(new Event('characteristicvaluechanged')); }
+    push() { if (this.muted) return; this.value = new DataView(this.sim.bytes(this.name).buffer); this.dispatchEvent(new Event('characteristicvaluechanged')); }
   }
   const favs = [[937, 'KDXE'], [1011, ''], [1055, 'KGFY'], [1041, 'KWBF']];
   const sim = {
