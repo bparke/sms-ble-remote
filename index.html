@@ -53,20 +53,11 @@
   #connectRow { display: grid; gap: 10px; }
   #connectRow button { min-height: 64px; font-size: 20px; }
 
-  .readout { text-align: center; padding: 6px 0 10px; }
+  .readout { text-align: center; padding: 4px 0 12px; }
   #screen { width: var(--scr, 260px); height: var(--scr, 260px); display: block; margin: 0 auto;
             border-radius: 50%; box-shadow: 0 0 0 6px #0b0e0b, 0 10px 30px rgba(0,0,0,.6); }
   .station { font-size: 64px; font-weight: 800; letter-spacing: -1px; line-height: 1; font-variant-numeric: tabular-nums; }
   .station small { font-size: 24px; font-weight: 700; color: var(--dim); margin-left: 4px; letter-spacing: 0; }
-  .subrow { display: flex; justify-content: center; gap: 8px; margin-top: 12px; flex-wrap: nowrap; }
-  .chip { font-size: 17px; font-weight: 700; padding: 6px 12px; border-radius: 12px; background: var(--panel2); white-space: nowrap;
-          font-variant-numeric: tabular-nums; border: 1px solid var(--line); }
-  .chip.live { color: var(--accent); }
-  .chip.delayed { color: #fff; background: var(--red); border-color: var(--red); }
-  .chip.setting { color: #142014; background: #e8c66a; border-color: #e8c66a; }
-  button.chip { min-height: 0; line-height: 1.35; cursor: pointer; }
-  .vubtn.off { color: var(--dim); text-decoration: line-through; }
-  .chip.replay { color: #fff; background: var(--blue); border-color: var(--blue); }
 
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
@@ -119,11 +110,6 @@
 
 <div id="top" class="readout">
   <canvas id="screen" width="720" height="720" aria-label="Radio screen"></canvas>
-  <div class="subrow">
-    <span class="chip" id="volChip">Vol --</span>
-    <span class="chip" id="delayChip">--</span>
-    <button class="chip vubtn" id="vuBtn">VU on</button>
-  </div>
 </div>
 
 <main id="panels">
@@ -139,19 +125,7 @@
     <input id="volSlider" type="range" min="0" max="15" step="1" value="0" aria-label="Volume">
     <button id="volUp" class="big" aria-label="Volume up">+</button>
   </div>
-  <div class="grid2">
-    <button id="tuneDown" class="big" aria-label="Tune down 0.2 MHz">◀ 0.2</button>
-    <button id="tuneUp" class="big" aria-label="Tune up 0.2 MHz">0.2 ▶</button>
-  </div>
-  <div class="grid2">
-    <button id="seekDown">◀◀ Seek</button>
-    <button id="seekUp">Seek ▶▶</button>
-  </div>
-  <div class="row"><select id="favSelect" aria-label="Favorites"><option value="">Favorites…</option></select></div>
-  <form class="row tune" id="tuneForm">
-    <input id="tuneInput" inputmode="decimal" placeholder="Tune to, e.g. 101.1" autocomplete="off">
-    <button type="submit" class="primary">Go</button>
-  </form>
+  <div class="row" style="margin-top:10px"><select id="favSelect" aria-label="Favorites"><option value="">Favorites…</option></select></div>
 </section>
 </div>
 
@@ -208,7 +182,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-11-27j';
+window.PAGE_VERSION = '2026-11-27k';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -462,7 +436,6 @@ async function connect(reuse) {
       catch (e) { log('INFO', `no ${name} characteristic (firmware older than 1.0.2-ble3)`); }
     }
     radio.favorites = null; radio.favRev = null; radio.settings = null; radio.display = null;
-    vuOn = true; // connect() subscribes to everything again
     connected = true;
     gattQueue = Promise.resolve();
     for (const name of Object.keys(chars)) await readChar(name);
@@ -516,10 +489,6 @@ slider.addEventListener('change', () => {
   writeChar('volume', +slider.value);
 });
 
-$('tuneDown').onclick = () => radio.freq !== null && writeChar('freq', clampFreq(radio.freq - 2));
-$('tuneUp').onclick = () => radio.freq !== null && writeChar('freq', clampFreq(radio.freq + 2));
-$('seekDown').onclick = () => command(CMD.SEEK_DOWN);
-$('seekUp').onclick = () => command(CMD.SEEK_UP);
 $('favSelect').onchange = (e) => {
   const f = +e.target.value;
   if (f) writeChar('freq', f); // same as recalling it on the radio
@@ -533,15 +502,6 @@ document.querySelectorAll('#settingsCard select').forEach((sel) => {
     sel.blur();
   };
 });
-$('tuneForm').onsubmit = (e) => {
-  e.preventDefault();
-  const mhz = parseFloat($('tuneInput').value.replace(',', '.'));
-  if (!isFinite(mhz)) { toast('Type a frequency like 101.1'); return; }
-  const f = clampFreq(Math.round(mhz * 10));
-  if (f !== Math.round(mhz * 10)) toast(`Kept to the FM band: ${(f / 10).toFixed(1)}`);
-  writeChar('freq', f);
-  $('tuneInput').blur();
-};
 
 function syncing() { return radio.hasStatus ? !!(radio.status & ST.SETTING) : syncStartedAt > 0; }
 function phoneHold() { return radio.hasStatus ? !!(radio.status & ST.PHONE_HOLD) : syncStartedAt > 0; }
@@ -575,9 +535,6 @@ function render(forceSettings) {
     const match = (radio.favorites || []).some((f) => f.freq === radio.freq);
     fs.value = match ? String(radio.freq) : '';
   }
-  const vb = $('vuBtn');
-  vb.textContent = vuOn ? 'VU on' : 'VU off';
-  vb.classList.toggle('off', !vuOn);
   // Settings: show what the radio reports (a refused change snaps back)
   const card = $('settingsCard');
   card.hidden = on && !chars.settings;
@@ -592,20 +549,12 @@ function render(forceSettings) {
   $('connectBtn').hidden = !!device;
   $('reconnectBtn').hidden = !device;
 
-  $('volChip').textContent = radio.volume === null ? 'Vol --' : (radio.volume === 0 ? 'Muted' : `Vol ${radio.volume}`);
   if (!dragging && radio.volume !== null) slider.value = radio.volume;
 
   const st = radio.status || 0, isSync = syncing(), replay = !!(st & ST.REPLAY);
-  const dc = $('delayChip');
-  if (radio.delay === null) { dc.textContent = '--'; dc.className = 'chip'; }
-  else if (isSync) { dc.textContent = `Setting ${syncSeconds()} s`; dc.className = 'chip setting'; }
-  else if (replay) { dc.textContent = 'Instant Replay'; dc.className = 'chip replay'; }
-  else if (radio.delay === 0) { dc.textContent = 'LIVE'; dc.className = 'chip live'; }
-  else { dc.textContent = `Delayed ${(radio.delay / 10).toFixed(1)} s`; dc.className = 'chip delayed'; }
 
   const delayed = radio.delay > 0 || replay;
-  document.querySelectorAll('section.card button, #tuneInput, #volSlider, section.card select').forEach((b) => { b.disabled = !on; });
-  vb.disabled = !on || !chars.display;
+  document.querySelectorAll('section.card button, #volSlider, section.card select').forEach((b) => { b.disabled = !on; });
   if (on) {
     fs.disabled = !radio.favorites || !radio.favorites.length;
     document.querySelectorAll('#settingsCard select').forEach((sel) => { sel.disabled = !radio.settings; });
@@ -640,23 +589,10 @@ artLive.src = ART_LIVE; artDelayed.src = ART_DELAYED;
 const HEART = new Path2D('M641.75,388.43c15.97-22.68,45.23,13.46.47,36.74-.29.15-.65.15-.94,0-45.95-23.27-14.74-59.42.47-36.74Z');
 const HEART_BOX = { x: 617.2003, y: 381.2374, w: 48.7944, h: 44.0451 };
 const INK = '#212d21', DARK = '#293129', UNLIT = '#949e8c';
+// The radio stores its resting ring cells as #414c39, but its small LCD shows them as a
+// medium gray; on a phone that value looks nearly black. Lightened to match the radio by eye.
+const RING_REST = '#7b8873';
 let needleShown = 0, lastFrame = 0;
-// VU stream on/off (A/B noise test): off = the phone unsubscribes from the Display
-// value, so the radio sends no display updates at all.
-let vuOn = true;
-$('vuBtn').onclick = async () => {
-  if (!connected || !chars.display) return;
-  vuOn = !vuOn;
-  render();
-  try {
-    if (vuOn) { await enqueue('notify display', () => chars.display.startNotifications()); log('INFO', 'VU stream ON - radio sends display updates (~20/s)'); }
-    else {
-      await enqueue('stop display', () => chars.display.stopNotifications());
-      if (radio.display) radio.display.vu = 0;
-      log('INFO', 'VU stream OFF - radio sends no display updates');
-    }
-  } catch (e) { toast('Couldn\u2019t change the VU stream \u2014 see the debug log.'); }
-};
 function textTracked(ctx, str, x, y, tracking) { // centred, per-glyph spacing like the firmware
   const w = [...str].reduce((a, ch) => a + ctx.measureText(ch).width, 0) + tracking * (str.length - 1);
   let cx = x - w / 2;
@@ -690,7 +626,7 @@ function drawScreen(now) {
   ctx.lineWidth = 11;
   for (let i = 0; i < 60; i++) {
     const a0 = 25 + i * (seg + gap), a1 = a0 + seg;
-    ctx.strokeStyle = i >= 60 - red ? '#de1c21' : '#424d3a';
+    ctx.strokeStyle = i >= 60 - red ? '#de1c21' : RING_REST;
     ctx.beginPath(); ctx.arc(120, 120, 115.5, (a0 - 90) * Math.PI / 180, (a1 - 90) * Math.PI / 180); ctx.stroke();
   }
 
@@ -748,7 +684,7 @@ function fitScreen() {
     + (top.offsetHeight - $('screen').offsetHeight) + $('tabs').offsetHeight
     + radioPanelH + $('connectRow').offsetHeight + 12;
   const avail = app.clientHeight - used;
-  const scr = Math.round(Math.max(140, Math.min(340, avail, app.clientWidth - 24)));
+  const scr = Math.round(Math.max(140, Math.min(440, avail, app.clientWidth - 16)));
   document.documentElement.style.setProperty('--scr', scr + 'px');
 }
 window.addEventListener('resize', fitScreen);
