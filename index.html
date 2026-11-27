@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101410">
+<title>Sports Monster Sync Remote</title>
+<style>
+  :root {
+    --bg: #101410; --panel: #1b211b; --panel2: #232b23; --line: #2f392f;
+    --ink: #eef3e8; --dim: #9aa894; --accent: #b5e784; --red: #e5484d; --blue: #5aa9ff;
+    --r: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 14px)
+                  calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 14px);
+         max-width: 560px; margin: 0 auto; touch-action: manipulation; }
+  button, input { font: inherit; color: inherit; touch-action: manipulation; }
+  button { min-height: 52px; border: 1px solid var(--line); background: var(--panel2);
+           border-radius: var(--r); padding: 0 14px; font-weight: 600; cursor: pointer; }
+  button:active:not(:disabled) { transform: scale(0.97); background: #2c362c; }
+  button:disabled { opacity: 0.35; cursor: default; }
+  .primary { background: var(--accent); color: #142014; border-color: var(--accent); }
+  .danger { background: var(--red); color: #fff; border-color: var(--red); }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: 0.2px; }
+  .pill { font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 999px; white-space: nowrap;
+          background: var(--panel2); color: var(--dim); border: 1px solid var(--line); }
+  .pill.connected { color: #142014; background: var(--accent); border-color: var(--accent); }
+  .pill.connecting { color: #142014; background: #e8c66a; border-color: #e8c66a; }
+  .pill.demo { color: #fff; background: var(--blue); border-color: var(--blue); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); font-weight: 700; }
+
+  #notice { display: none; text-align: center; padding: 22px 16px; font-size: 18px; }
+  #connectRow { display: grid; gap: 10px; }
+  #connectRow button { min-height: 64px; font-size: 20px; }
+
+  .readout { text-align: center; padding: 18px 10px 16px; }
+  .station { font-size: 64px; font-weight: 800; letter-spacing: -1px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .station small { font-size: 24px; font-weight: 700; color: var(--dim); margin-left: 4px; letter-spacing: 0; }
+  .subrow { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .chip { font-size: 22px; font-weight: 700; padding: 8px 14px; border-radius: 12px; background: var(--panel2);
+          font-variant-numeric: tabular-nums; border: 1px solid var(--line); }
+  .chip.live { color: var(--accent); }
+  .chip.delayed { color: #fff; background: var(--red); border-color: var(--red); }
+  .chip.setting { color: #142014; background: #e8c66a; border-color: #e8c66a; }
+  .chip.replay { color: #fff; background: var(--blue); border-color: var(--blue); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row + .row, .grid2 + .grid2, .row + .grid2, .grid2 + .row { margin-top: 10px; }
+  .big { font-size: 22px; }
+
+  .vol { display: grid; grid-template-columns: 56px 1fr 56px; gap: 12px; align-items: center; }
+  input[type=range] { width: 100%; height: 44px; accent-color: var(--accent); }
+  .tune input { flex: 1; min-height: 52px; border-radius: var(--r); border: 1px solid var(--line);
+                background: #0c100c; padding: 0 14px; font-size: 20px; min-width: 0; }
+  .tune button { min-width: 84px; }
+
+  #syncBtn { width: 100%; min-height: 78px; font-size: 22px; }
+  #syncBtn.stop { background: var(--red); border-color: var(--red); color: #fff; }
+  #syncTimer { font-variant-numeric: tabular-nums; }
+  .hint { color: var(--dim); font-size: 13px; margin-top: 8px; text-align: center; }
+
+  #toast { position: fixed; left: 50%; transform: translateX(-50%) translateY(20px);
+           bottom: calc(env(safe-area-inset-bottom) + 20px); background: #f4f0d8; color: #1c1a10;
+           padding: 12px 16px; border-radius: 12px; font-weight: 600; max-width: 92vw; text-align: center;
+           opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 10;
+           box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 0 14px; }
+  summary { min-height: 52px; display: flex; align-items: center; font-weight: 700; color: var(--dim); cursor: pointer; }
+  #log { font: 12px/1.45 ui-monospace, Menlo, monospace; max-height: 50vh; overflow: auto; white-space: pre-wrap;
+         word-break: break-word; background: #0a0d0a; border-radius: 10px; padding: 8px; margin-bottom: 10px; }
+  #log .ERR { color: #ff8a8a; } #log .WRITE { color: #ffd37a; } #log .NOTIFY { color: var(--accent); }
+  #log .READ { color: #9fd0ff; } #log .INFO { color: var(--dim); }
+  .logbar { display: flex; gap: 10px; margin-bottom: 14px; }
+  .logbar button { flex: 1; min-height: 44px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sports Monster Sync Remote</h1>
+  <span id="state" class="pill">Disconnected</span>
+</header>
+
+<div id="notice" class="card">Open this page in the <b>Bluefy</b> app on iPhone, or Chrome on a computer.</div>
+
+<section id="connectRow">
+  <button id="connectBtn" class="primary">Connect</button>
+  <button id="reconnectBtn" class="primary" hidden>Reconnect</button>
+</section>
+
+<section class="card readout" style="margin-top:12px">
+  <div class="station" id="station">--.-<small>FM</small></div>
+  <div class="subrow">
+    <span class="chip" id="volChip">Vol --</span>
+    <span class="chip" id="delayChip">--</span>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Volume</h2>
+  <div class="vol">
+    <button id="volDown" class="big" aria-label="Volume down">−</button>
+    <input id="volSlider" type="range" min="0" max="15" step="1" value="0" aria-label="Volume">
+    <button id="volUp" class="big" aria-label="Volume up">+</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Tuning</h2>
+  <div class="grid2">
+    <button id="tuneDown" class="big" aria-label="Tune down 0.2 MHz">◀ 0.2</button>
+    <button id="tuneUp" class="big" aria-label="Tune up 0.2 MHz">0.2 ▶</button>
+  </div>
+  <div class="grid2">
+    <button id="seekDown">◀◀ Seek</button>
+    <button id="seekUp">Seek ▶▶</button>
+  </div>
+  <div class="grid2">
+    <button id="favPrev">◀ Favorite</button>
+    <button id="favNext">Favorite ▶</button>
+  </div>
+  <form class="row tune" id="tuneForm">
+    <input id="tuneInput" inputmode="decimal" placeholder="Tune to, e.g. 101.1" autocomplete="off">
+    <button type="submit" class="primary">Go</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>EZ-SYNC delay</h2>
+  <button id="syncBtn" class="primary">Start Sync</button>
+  <div class="hint" id="syncHint">Tap when the radio is ahead of the TV, tap again when the TV catches up.</div>
+  <div class="grid2" style="margin-top:12px">
+    <button id="delayDown">−0.1 s</button>
+    <button id="delayUp">+0.1 s</button>
+  </div>
+  <div class="grid2">
+    <button id="replayBtn">Instant Replay</button>
+    <button id="clearBtn">Clear delay</button>
+  </div>
+</section>
+
+<details id="debug">
+  <summary>Debug log</summary>
+  <div class="logbar"><button id="clearLog">Clear</button><button id="readAll">Read all now</button></div>
+  <div id="log"></div>
+</details>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+// ---- Bluetooth interface (from src/ble_control.h on branch test/ble-control) ----
+const BASE = '-6b2e-4d3a-9c51-5a7e3b2d1f00';
+const UUID = {
+  service: '8f1c0001' + BASE,
+  volume:  '8f1c0002' + BASE,   // 0-15, 1 byte
+  freq:    '8f1c0003' + BASE,   // MHz x 10, uint16 LE
+  delay:   '8f1c0004' + BASE,   // tenths of a second, uint16 LE
+  command: '8f1c0005' + BASE,   // 1 byte; reads back cmd, or 0x80 + cmd if refused
+  status:  '8f1c0006' + BASE,   // read/notify bit flags (firmware 1.0.2-ble2+)
+};
+const SIZE = { volume: 1, freq: 2, delay: 2, command: 1, status: 1 };
+const CMD = { REPLAY: 1, CLEAR: 2, FAV_NEXT: 3, FAV_PREV: 4, SEEK_UP: 5, SEEK_DOWN: 6, SYNC_START: 7, SYNC_STOP: 8 };
+const CMD_NAME = { 1: 'replay', 2: 'clear delay', 3: 'next favorite', 4: 'previous favorite',
+                   5: 'seek up', 6: 'seek down', 7: 'sync start', 8: 'sync stop' };
+const REFUSED = {
+  1: 'Replay isn’t available while live.',
+  2: 'Nothing to clear — the radio is already live.',
+  3: 'No other saved favorite to go to.',
+  4: 'No other saved favorite to go to.',
+  5: 'Seek works only when live — clear the delay first.',
+  6: 'Seek works only when live — clear the delay first.',
+  7: 'Can’t start a sync now — clear the delay first.',
+  8: 'No sync in progress.',
+};
+const ST = { SETTING: 0x01, REPLAY: 0x02, PHONE_HOLD: 0x04 };
+const FREQ_MIN = 879, FREQ_MAX = 1079; // MHz x 10 (US band; the radio itself goes down to 87.5)
+
+// ---- radio state: only ever set from reads and notifications ----
+const radio = { volume: null, freq: null, delay: null, status: null, hasStatus: false };
+const listening = new WeakSet();
+let device = null, chars = {}, connected = false, syncStartedAt = 0, phoneSyncPending = false;
+const DEMO = location.hash === '#demo';
+
+const $ = (id) => document.getElementById(id);
+
+// ---- debug log ----
+const logEl = $('log');
+function hex(dv) {
+  if (!dv) return '';
+  const b = []; for (let i = 0; i < dv.byteLength; i++) b.push(dv.getUint8(i).toString(16).padStart(2, '0').toUpperCase());
+  return b.join(' ');
+}
+function log(kind, text) {
+  const t = new Date(); const ts = t.toTimeString().slice(0, 8) + '.' + String(t.getMilliseconds()).padStart(3, '0');
+  const line = document.createElement('div'); line.className = kind;
+  line.textContent = `${ts} ${kind.padEnd(6)} ${text}`;
+  logEl.appendChild(line);
+  while (logEl.childNodes.length > 500) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+$('clearLog').onclick = () => { logEl.textContent = ''; };
+
+// ---- toast ----
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// ---- encode / decode (little-endian) ----
+function encode(name, v) {
+  const dv = new DataView(new ArrayBuffer(SIZE[name]));
+  if (SIZE[name] === 1) dv.setUint8(0, v); else dv.setUint16(0, v, true);
+  return dv.buffer;
+}
+function decode(dv) {
+  if (!dv || dv.byteLength === 0) return null;
+  return dv.byteLength >= 2 ? dv.getUint16(0, true) : dv.getUint8(0);
+}
+function describe(name, v) {
+  if (v === null) return 'empty';
+  switch (name) {
+    case 'volume': return `volume ${v}`;
+    case 'freq': return `${(v / 10).toFixed(1)} MHz`;
+    case 'delay': return v === 0 ? 'live' : `${(v / 10).toFixed(1)} s`;
+    case 'command': return v === 0 ? 'none yet' : (v >= 128 ? `REFUSED ${CMD_NAME[v & 0x7f] || v & 0x7f}` : `ran ${CMD_NAME[v] || v}`);
+    case 'status': return `flags 0x${v.toString(16)}` + (v & ST.SETTING ? ' setting' : '') + (v & ST.REPLAY ? ' replay' : '') + (v & ST.PHONE_HOLD ? ' phone-hold' : '');
+  }
+  return String(v);
+}
+
+// ---- one GATT operation at a time ----
+let gattQueue = Promise.resolve();
+function enqueue(label, fn) {
+  const run = gattQueue.then(fn, fn);
+  gattQueue = run.catch(() => {});
+  return run.catch((e) => { log('ERR', `${label}: ${e && e.message || e}`); throw e; });
+}
+function readChar(name) {
+  return enqueue(`read ${name}`, async () => {
+    const dv = await chars[name].readValue();
+    log('READ', `${name.padEnd(7)} ${hex(dv).padEnd(6)} = ${describe(name, decode(dv))}`);
+    onValue(name, dv);
+  });
+}
+function writeChar(name, v) {
+  if (!connected || !chars[name]) return Promise.resolve();
+  const buf = encode(name, v);
+  log('WRITE', `${name.padEnd(7)} ${hex(new DataView(buf)).padEnd(6)} = ${describe(name, v)}`);
+  return enqueue(`write ${name}`, () => {
+    const c = chars[name];
+    return c.writeValueWithResponse ? c.writeValueWithResponse(buf) : c.writeValue(buf);
+  }).catch(() => toast('Write failed — see the debug log.'));
+}
+const command = (c) => writeChar('command', c);
+
+// ---- incoming values ----
+function onValue(name, dv) {
+  const v = decode(dv);
+  if (v === null) return;
+  if (name === 'command') {
+    if (v >= 128) {
+      const c = v & 0x7f;
+      toast(REFUSED[c] || `The radio refused command ${c}.`);
+      if (c === CMD.SYNC_START) phoneSyncPending = false;
+    } else if (v === CMD.SYNC_START && !radio.hasStatus) {
+      syncStartedAt = Date.now(); // old firmware without Status: trust the command ack
+    }
+    render(); return;
+  }
+  if (name === 'status') {
+    const was = radio.status || 0;
+    if ((v & ST.SETTING) && !(was & ST.SETTING)) syncStartedAt = Date.now();
+    if (!(v & ST.SETTING)) syncStartedAt = 0;
+    phoneSyncPending = false;
+  }
+  radio[name] = v;
+  render();
+}
+function onNotify(name) {
+  return (e) => {
+    const dv = e.target.value;
+    log('NOTIFY', `${name.padEnd(7)} ${hex(dv).padEnd(6)} = ${describe(name, decode(dv))}`);
+    onValue(name, dv);
+  };
+}
+
+// ---- connection ----
+function setState(s) {
+  const el = $('state');
+  el.textContent = DEMO && s === 'Connected' ? 'Demo (no radio)' : s;
+  el.className = 'pill ' + (DEMO && s === 'Connected' ? 'demo' : s.toLowerCase());
+}
+async function connect(reuse) {
+  try {
+    setState('Connecting');
+    if (!reuse || !device) {
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [UUID.service] }, { name: 'Sports Monster Sync' }],
+        optionalServices: [UUID.service],
+      });
+      device.addEventListener('gattserverdisconnected', onDisconnected);
+      log('INFO', `picked ${device.name || device.id}`);
+    }
+    const server = await device.gatt.connect();
+    log('INFO', 'GATT connected');
+    const svc = await server.getPrimaryService(UUID.service);
+    chars = {};
+    for (const name of ['volume', 'freq', 'delay', 'command']) chars[name] = await svc.getCharacteristic(UUID[name]);
+    try { chars.status = await svc.getCharacteristic(UUID.status); radio.hasStatus = true; }
+    catch (e) { radio.hasStatus = false; log('INFO', 'no Status characteristic (older firmware) — sync button uses command acks'); }
+    connected = true;
+    gattQueue = Promise.resolve();
+    for (const name of Object.keys(chars)) await readChar(name);
+    for (const name of Object.keys(chars)) {
+      if (!listening.has(chars[name])) { // a reconnect may hand back the same objects
+        listening.add(chars[name]);
+        chars[name].addEventListener('characteristicvaluechanged', onNotify(name));
+      }
+      await enqueue(`notify ${name}`, () => chars[name].startNotifications());
+    }
+    log('INFO', 'notifications on');
+    setState('Connected');
+  } catch (e) {
+    connected = false;
+    if (e && e.name === 'NotFoundError') { log('INFO', 'picker cancelled'); }
+    else { log('ERR', `connect: ${e && e.message || e}`); toast('Couldn’t connect — see the debug log.'); }
+    setState('Disconnected');
+  }
+  render();
+}
+function onDisconnected() {
+  connected = false; phoneSyncPending = false; syncStartedAt = 0;
+  log('ERR', 'disconnected');
+  setState('Disconnected');
+  toast('Disconnected from the radio.');
+  render();
+}
+$('connectBtn').onclick = () => connect(false);
+$('reconnectBtn').onclick = () => connect(true);
+$('readAll').onclick = () => { if (connected) Object.keys(chars).forEach(readChar); };
+
+// ---- controls ----
+const clampFreq = (f) => Math.max(FREQ_MIN, Math.min(FREQ_MAX, f));
+$('volDown').onclick = () => radio.volume !== null && writeChar('volume', Math.max(0, radio.volume - 1));
+$('volUp').onclick = () => radio.volume !== null && writeChar('volume', Math.min(15, radio.volume + 1));
+
+let dragging = false, lastSlideSend = 0, slideTimer = 0;
+const slider = $('volSlider');
+slider.addEventListener('pointerdown', () => { dragging = true; });
+['pointerup', 'pointercancel'].forEach((ev) => slider.addEventListener(ev, () => { dragging = false; }));
+slider.addEventListener('input', () => {
+  dragging = true;
+  const now = Date.now(), v = +slider.value;
+  clearTimeout(slideTimer);
+  if (now - lastSlideSend >= 150) { lastSlideSend = now; writeChar('volume', v); }
+  else slideTimer = setTimeout(() => { lastSlideSend = Date.now(); writeChar('volume', +slider.value); }, 150);
+});
+slider.addEventListener('change', () => {
+  clearTimeout(slideTimer); dragging = false; lastSlideSend = Date.now();
+  writeChar('volume', +slider.value);
+});
+
+$('tuneDown').onclick = () => radio.freq !== null && writeChar('freq', clampFreq(radio.freq - 2));
+$('tuneUp').onclick = () => radio.freq !== null && writeChar('freq', clampFreq(radio.freq + 2));
+$('seekDown').onclick = () => command(CMD.SEEK_DOWN);
+$('seekUp').onclick = () => command(CMD.SEEK_UP);
+$('favPrev').onclick = () => command(CMD.FAV_PREV);
+$('favNext').onclick = () => command(CMD.FAV_NEXT);
+$('tuneForm').onsubmit = (e) => {
+  e.preventDefault();
+  const mhz = parseFloat($('tuneInput').value.replace(',', '.'));
+  if (!isFinite(mhz)) { toast('Type a frequency like 101.1'); return; }
+  const f = clampFreq(Math.round(mhz * 10));
+  if (f !== Math.round(mhz * 10)) toast(`Kept to the FM band: ${(f / 10).toFixed(1)}`);
+  writeChar('freq', f);
+  $('tuneInput').blur();
+};
+
+function syncing() { return radio.hasStatus ? !!(radio.status & ST.SETTING) : syncStartedAt > 0; }
+function phoneHold() { return radio.hasStatus ? !!(radio.status & ST.PHONE_HOLD) : syncStartedAt > 0; }
+$('syncBtn').onclick = () => {
+  if (phoneHold()) { command(CMD.SYNC_STOP); if (!radio.hasStatus) syncStartedAt = 0; }
+  else { phoneSyncPending = true; render(); command(CMD.SYNC_START); }
+};
+$('delayDown').onclick = () => radio.delay > 0 && writeChar('delay', Math.max(0, radio.delay - 1));
+$('delayUp').onclick = () => radio.delay > 0 && writeChar('delay', radio.delay + 1);
+$('replayBtn').onclick = () => command(CMD.REPLAY);
+$('clearBtn').onclick = () => command(CMD.CLEAR);
+
+// ---- screen ----
+function render() {
+  const on = connected;
+  $('connectRow').hidden = on || (!DEMO && !navigator.bluetooth);
+  $('connectBtn').hidden = !!device;
+  $('reconnectBtn').hidden = !device;
+
+  $('station').innerHTML = radio.freq === null ? '--.-<small>FM</small>' : `${(radio.freq / 10).toFixed(1)}<small>FM</small>`;
+  $('volChip').textContent = radio.volume === null ? 'Vol --' : (radio.volume === 0 ? 'Muted' : `Vol ${radio.volume}`);
+  if (!dragging && radio.volume !== null) slider.value = radio.volume;
+
+  const st = radio.status || 0, isSync = syncing(), replay = !!(st & ST.REPLAY);
+  const dc = $('delayChip');
+  if (radio.delay === null) { dc.textContent = '--'; dc.className = 'chip'; }
+  else if (isSync) { dc.textContent = `Setting ${syncSeconds()} s`; dc.className = 'chip setting'; }
+  else if (replay) { dc.textContent = 'Instant Replay'; dc.className = 'chip replay'; }
+  else if (radio.delay === 0) { dc.textContent = 'LIVE'; dc.className = 'chip live'; }
+  else { dc.textContent = `Delayed ${(radio.delay / 10).toFixed(1)} s`; dc.className = 'chip delayed'; }
+
+  const delayed = radio.delay > 0 || replay;
+  document.querySelectorAll('section.card button, #tuneInput, #volSlider').forEach((b) => { b.disabled = !on; });
+  if (on) {
+    $('delayDown').disabled = $('delayUp').disabled = !(radio.delay > 0) || isSync || replay;
+    $('replayBtn').disabled = !delayed || isSync;
+    $('clearBtn').disabled = !delayed || isSync;
+    $('replayBtn').textContent = replay ? 'Cancel replay' : 'Instant Replay';
+  }
+  const sb = $('syncBtn'), hint = $('syncHint');
+  if (isSync && phoneHold()) {
+    sb.className = 'stop'; sb.disabled = !on;
+    sb.innerHTML = `Stop — TV caught up <span id="syncTimer">${syncSeconds()} s</span>`;
+    hint.textContent = 'The radio is muted and counting. Tap when the TV reaches the same moment.';
+  } else if (isSync) {
+    sb.className = ''; sb.disabled = true; sb.textContent = 'Setting on the radio…';
+    hint.textContent = 'Someone is holding the EZ-SYNC knob — release it to finish.';
+  } else {
+    sb.className = 'primary'; sb.textContent = phoneSyncPending ? 'Starting…' : 'Start Sync';
+    sb.disabled = !on || delayed || phoneSyncPending;
+    hint.textContent = delayed ? 'Clear the delay to set a new one.' : 'Tap when the radio is ahead of the TV, tap again when the TV catches up.';
+  }
+}
+function syncSeconds() { return syncStartedAt ? ((Date.now() - syncStartedAt) / 1000).toFixed(1) : '0.0'; }
+setInterval(() => { if (syncing()) render(); }, 100);
+
+// ---- start ----
+if (!DEMO && !navigator.bluetooth) {
+  $('notice').style.display = 'block';
+  $('connectRow').hidden = true;
+  log('ERR', 'navigator.bluetooth is missing');
+}
+render();
+
+// ---- #demo: a pretend radio for checking the layout without Bluetooth ----
+if (DEMO) {
+  class FakeChar extends EventTarget {
+    constructor(name, sim) { super(); this.name = name; this.sim = sim; }
+    async readValue() { return this.value = new DataView(encode(this.name, this.sim[this.name])); }
+    async startNotifications() {}
+    async writeValueWithResponse(buf) { await new Promise((r) => setTimeout(r, 40)); this.sim.write(this.name, decode(new DataView(buf))); }
+    push() { this.value = new DataView(encode(this.name, this.sim[this.name])); this.dispatchEvent(new Event('characteristicvaluechanged')); }
+  }
+  const favs = [937, 1011, 1055];
+  const sim = {
+    volume: 6, freq: 937, delay: 0, command: 0, status: 0, holdStart: 0, replayEnd: 0,
+    set(k, v) { this[k] = v; fake[k].push(); },
+    write(name, v) {
+      if (name === 'volume') this.set('volume', Math.min(15, v));
+      else if (name === 'freq') { this.set('freq', 875 + Math.round((v - 875) / 2) * 2); this.set('delay', 0); }
+      else if (name === 'delay') this.delay > 0 && this.set('delay', Math.min(600, v));
+      else if (name === 'command') {
+        const ok = this.cmd(v); this.set('command', ok ? v : 0x80 | v);
+      }
+    },
+    cmd(c) {
+      const delayed = this.delay > 0;
+      if (c === 1) { if (!delayed) return false; this.set('status', this.status ^ ST.REPLAY); return true; }
+      if (c === 2) { if (!delayed) return false; this.set('status', 0); this.set('delay', 0); return true; }
+      if (c === 3 || c === 4) {
+        const list = c === 3 ? favs.filter((f) => f > this.freq) : favs.filter((f) => f < this.freq).reverse();
+        const f = list[0] || (c === 3 ? favs[0] : favs[favs.length - 1]);
+        this.set('freq', f); this.set('delay', 0); return true;
+      }
+      if (c === 5 || c === 6) { if (delayed) return false; this.set('freq', Math.max(879, Math.min(1079, this.freq + (c === 5 ? 6 : -6)))); return true; }
+      if (c === 7) { if (delayed || this.status & ST.SETTING) return false; this.holdStart = Date.now(); this.set('status', ST.SETTING | ST.PHONE_HOLD); return true; }
+      if (c === 8) { if (!(this.status & ST.PHONE_HOLD)) return false; this.set('delay', Math.round((Date.now() - this.holdStart) / 100)); this.set('status', 0); return true; }
+      return false;
+    },
+  };
+  const fake = {};
+  for (const n of ['volume', 'freq', 'delay', 'command', 'status']) fake[n] = new FakeChar(n, sim);
+  device = { name: 'Demo radio' };
+  chars = fake; radio.hasStatus = true; connected = true;
+  (async () => {
+    for (const n of Object.keys(fake)) await readChar(n);
+    for (const n of Object.keys(fake)) fake[n].addEventListener('characteristicvaluechanged', onNotify(n));
+    setState('Connected'); log('INFO', 'demo mode: no Bluetooth, a pretend radio'); render();
+  })();
+}
+</script>
+</body>
+</html>
