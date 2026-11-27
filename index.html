@@ -63,6 +63,12 @@
   .tune input { flex: 1; min-height: 52px; border-radius: var(--r); border: 1px solid var(--line);
                 background: #0c100c; padding: 0 14px; font-size: 20px; min-width: 0; }
   .tune button { min-width: 84px; }
+  select { width: 100%; min-height: 52px; border-radius: var(--r); border: 1px solid var(--line);
+           background: var(--panel2); color: var(--ink); padding: 0 12px; font-size: 18px; font-weight: 600; }
+  select:disabled { opacity: 0.35; }
+  .setrow { display: grid; grid-template-columns: 42% 1fr; gap: 10px; align-items: center; }
+  .setrow + .setrow { margin-top: 10px; }
+  .setrow label { color: var(--dim); font-weight: 600; }
 
   #syncBtn { width: 100%; min-height: 78px; font-size: 22px; }
   #syncBtn.stop { background: var(--red); border-color: var(--red); color: #fff; }
@@ -128,10 +134,7 @@
     <button id="seekDown">◀◀ Seek</button>
     <button id="seekUp">Seek ▶▶</button>
   </div>
-  <div class="grid2">
-    <button id="favPrev">◀ Favorite</button>
-    <button id="favNext">Favorite ▶</button>
-  </div>
+  <div class="row"><select id="favSelect" aria-label="Favorites"><option value="">Favorites…</option></select></div>
   <form class="row tune" id="tuneForm">
     <input id="tuneInput" inputmode="decimal" placeholder="Tune to, e.g. 101.1" autocomplete="off">
     <button type="submit" class="primary">Go</button>
@@ -152,6 +155,23 @@
   </div>
 </section>
 
+<section class="card" id="settingsCard">
+  <h2>Radio settings</h2>
+  <div class="setrow"><label for="set1">LED level</label>
+    <select id="set1" data-idx="1"><option value="1">High</option><option value="0">Low</option></select></div>
+  <div class="setrow"><label for="set2">Reverse dials</label>
+    <select id="set2" data-idx="2"><option value="0">Off</option><option value="1">On</option></select></div>
+  <div class="setrow"><label for="set3">Replay length</label>
+    <select id="set3" data-idx="3"><option value="15">15 s</option><option value="20">20 s</option><option value="25">25 s</option><option value="30">30 s</option></select></div>
+  <div class="setrow" id="rowSet4"><label for="set4">RDS scroll</label>
+    <select id="set4" data-idx="4"><option value="1">On</option><option value="0">Off</option></select></div>
+  <div class="setrow"><label for="set5">Delay range</label>
+    <select id="set5" data-idx="5"><option value="0">One minute</option><option value="1">Two minutes</option></select></div>
+  <div class="setrow"><label for="set6">Audio EQ</label>
+    <select id="set6" data-idx="6"><option value="0">Flat</option><option value="1">Voice</option><option value="2">Soft &amp; Mellow</option><option value="3">Rock</option></select></div>
+  <div class="hint">Changes are saved on the radio, as in its Settings menu. Changing the delay range clears any delay.</div>
+</section>
+
 <details id="debug">
   <summary>Debug log</summary>
   <div class="logbar"><button id="clearLog">Clear</button><button id="readAll">Read all now</button></div>
@@ -162,7 +182,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-11-27e';
+window.PAGE_VERSION = '2026-11-27f';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -193,9 +213,12 @@ const UUID = {
   freq:    '8f1c0003' + BASE,   // MHz x 10, uint16 LE
   delay:   '8f1c0004' + BASE,   // tenths of a second, uint16 LE
   command: '8f1c0005' + BASE,   // 1 byte; reads back cmd, or 0x80 + cmd if refused
-  status:  '8f1c0006' + BASE,   // read/notify bit flags (firmware 1.0.2-ble2+)
+  status:  '8f1c0006' + BASE,   // read/notify: [flags, favorites revision] (1.0.2-ble2+; 2 bytes from ble3)
+  favorites: '8f1c0007' + BASE, // read: count + [dial index, 4 letters] each (1.0.2-ble3+)
+  settings:  '8f1c0008' + BASE, // read/write/notify: 7 bytes; write [index, value] (1.0.2-ble3+)
 };
-const SIZE = { volume: 1, freq: 2, delay: 2, command: 1, status: 1 };
+const SIZE = { volume: 1, freq: 2, delay: 2, command: 1 };
+const SETTING_NAMES = ['', 'LED level', 'reverse dials', 'replay length', 'RDS scroll', 'delay range', 'audio EQ'];
 const CMD = { REPLAY: 1, CLEAR: 2, FAV_NEXT: 3, FAV_PREV: 4, SEEK_UP: 5, SEEK_DOWN: 6, SYNC_START: 7, SYNC_STOP: 8 };
 const CMD_NAME = { 1: 'replay', 2: 'clear delay', 3: 'next favorite', 4: 'previous favorite',
                    5: 'seek up', 6: 'seek down', 7: 'sync start', 8: 'sync stop' };
@@ -213,7 +236,8 @@ const ST = { SETTING: 0x01, REPLAY: 0x02, PHONE_HOLD: 0x04 };
 const FREQ_MIN = 879, FREQ_MAX = 1079; // MHz x 10 (US band; the radio itself goes down to 87.5)
 
 // ---- radio state: only ever set from reads and notifications ----
-const radio = { volume: null, freq: null, delay: null, status: null, hasStatus: false };
+const radio = { volume: null, freq: null, delay: null, status: null, hasStatus: false,
+                favorites: null, favRev: null, settings: null };
 const listening = new WeakSet();
 let device = null, chars = {}, connected = false, syncStartedAt = 0, phoneSyncPending = false;
 const DEMO = location.hash === '#demo';
@@ -254,6 +278,30 @@ function decode(dv) {
   if (!dv || dv.byteLength === 0) return null;
   return dv.byteLength >= 2 ? dv.getUint16(0, true) : dv.getUint8(0);
 }
+function bytesOf(dv) { const b = []; for (let i = 0; i < dv.byteLength; i++) b.push(dv.getUint8(i)); return b; }
+function describeDv(name, dv) {
+  if (!dv || dv.byteLength === 0) return 'empty';
+  if (name === 'status') {
+    const f = dv.getUint8(0);
+    return describe('status', f) + (dv.byteLength > 1 ? `, favorites rev ${dv.getUint8(1)}` : '');
+  }
+  if (name === 'favorites') return parseFavorites(dv).map((x) => x.label).join(', ') || 'none saved';
+  if (name === 'settings') {
+    const b = bytesOf(dv);
+    return `LED ${b[1] ? 'High' : 'Low'}, reverse ${b[2] ? 'on' : 'off'}, replay ${b[3]} s, RDS ${b[4] === 255 ? 'n/a' : (b[4] ? 'on' : 'off')}, range ${b[5] ? '2 min' : '1 min'}, EQ ${['Flat', 'Voice', 'Soft & Mellow', 'Rock'][b[6]] || b[6]}`;
+  }
+  return describe(name, decode(dv));
+}
+function parseFavorites(dv) {
+  const n = dv.getUint8(0), out = [];
+  for (let i = 0; i < n && 1 + i * 5 + 4 < dv.byteLength; i++) {
+    const o = 1 + i * 5, freq = 875 + 2 * dv.getUint8(o);
+    let letters = '';
+    for (let c = 1; c <= 4; c++) { const ch = dv.getUint8(o + c); if (ch) letters += String.fromCharCode(ch); }
+    out.push({ freq, label: `${(freq / 10).toFixed(1)}${letters ? ' ' + letters : ''}` });
+  }
+  return out;
+}
 function describe(name, v) {
   if (v === null) return 'empty';
   switch (name) {
@@ -276,7 +324,7 @@ function enqueue(label, fn) {
 function readChar(name) {
   return enqueue(`read ${name}`, async () => {
     const dv = await chars[name].readValue();
-    log('READ', `${name.padEnd(7)} ${hex(dv).padEnd(6)} = ${describe(name, decode(dv))}`);
+    log('READ', `${name.padEnd(7)} ${hex(dv).padEnd(6)} = ${describeDv(name, dv)}`);
     onValue(name, dv);
   });
 }
@@ -290,9 +338,34 @@ function writeChar(name, v) {
   }).catch(() => toast('Write failed — see the debug log.'));
 }
 const command = (c) => writeChar('command', c);
+function writeSetting(index, value) {
+  if (!connected || !chars.settings) return Promise.resolve();
+  const buf = new Uint8Array([index, value]).buffer;
+  log('WRITE', `settings ${hex(new DataView(buf)).padEnd(6)} = ${SETTING_NAMES[index]} -> ${value}`);
+  return enqueue('write settings', () => {
+    const c = chars.settings;
+    return c.writeValueWithResponse ? c.writeValueWithResponse(buf) : c.writeValue(buf);
+  }).catch(() => toast('Write failed — see the debug log.'));
+}
 
 // ---- incoming values ----
 function onValue(name, dv) {
+  if (!dv || dv.byteLength === 0) return;
+  if (name === 'favorites') { radio.favorites = parseFavorites(dv); render(); return; }
+  if (name === 'settings') {
+    const b = bytesOf(dv);
+    if (b.length >= 7) radio.settings = b;
+    render(); return;
+  }
+  if (name === 'status') {
+    const flags = dv.getUint8(0), rev = dv.byteLength > 1 ? dv.getUint8(1) : null, was = radio.status || 0;
+    if ((flags & ST.SETTING) && !(was & ST.SETTING)) syncStartedAt = Date.now();
+    if (!(flags & ST.SETTING)) syncStartedAt = 0;
+    phoneSyncPending = false;
+    if (rev !== null && radio.favRev !== null && rev !== radio.favRev && chars.favorites) readChar('favorites');
+    radio.favRev = rev; radio.status = flags;
+    render(); return;
+  }
   const v = decode(dv);
   if (v === null) return;
   if (name === 'command') {
@@ -305,19 +378,13 @@ function onValue(name, dv) {
     }
     render(); return;
   }
-  if (name === 'status') {
-    const was = radio.status || 0;
-    if ((v & ST.SETTING) && !(was & ST.SETTING)) syncStartedAt = Date.now();
-    if (!(v & ST.SETTING)) syncStartedAt = 0;
-    phoneSyncPending = false;
-  }
   radio[name] = v;
   render();
 }
 function onNotify(name) {
   return (e) => {
     const dv = e.target.value;
-    log('NOTIFY', `${name.padEnd(7)} ${hex(dv).padEnd(6)} = ${describe(name, decode(dv))}`);
+    log('NOTIFY', `${name.padEnd(7)} ${hex(dv).padEnd(6)} = ${describeDv(name, dv)}`);
     onValue(name, dv);
   };
 }
@@ -347,10 +414,16 @@ async function connect(reuse) {
     for (const name of ['volume', 'freq', 'delay', 'command']) chars[name] = await svc.getCharacteristic(UUID[name]);
     try { chars.status = await svc.getCharacteristic(UUID.status); radio.hasStatus = true; }
     catch (e) { radio.hasStatus = false; log('INFO', 'no Status characteristic (older firmware) — sync button uses command acks'); }
+    for (const name of ['favorites', 'settings']) {
+      try { chars[name] = await svc.getCharacteristic(UUID[name]); }
+      catch (e) { log('INFO', `no ${name} characteristic (firmware older than 1.0.2-ble3)`); }
+    }
+    radio.favorites = null; radio.favRev = null; radio.settings = null;
     connected = true;
     gattQueue = Promise.resolve();
     for (const name of Object.keys(chars)) await readChar(name);
     for (const name of Object.keys(chars)) {
+      if (name === 'favorites') continue; // read only - the Status favorites revision says when to re-read
       if (!listening.has(chars[name])) { // a reconnect may hand back the same objects
         listening.add(chars[name]);
         chars[name].addEventListener('characteristicvaluechanged', onNotify(name));
@@ -403,8 +476,19 @@ $('tuneDown').onclick = () => radio.freq !== null && writeChar('freq', clampFreq
 $('tuneUp').onclick = () => radio.freq !== null && writeChar('freq', clampFreq(radio.freq + 2));
 $('seekDown').onclick = () => command(CMD.SEEK_DOWN);
 $('seekUp').onclick = () => command(CMD.SEEK_UP);
-$('favPrev').onclick = () => command(CMD.FAV_PREV);
-$('favNext').onclick = () => command(CMD.FAV_NEXT);
+$('favSelect').onchange = (e) => {
+  const f = +e.target.value;
+  if (f) writeChar('freq', f); // same as recalling it on the radio
+  e.target.blur();
+};
+document.querySelectorAll('#settingsCard select').forEach((sel) => {
+  sel.onchange = () => {
+    const idx = +sel.dataset.idx, val = +sel.value;
+    if (idx === 5 && radio.delay > 0 && !confirm('Changing the delay range clears the current delay. Continue?')) { render(true); return; }
+    writeSetting(idx, val);
+    sel.blur();
+  };
+});
 $('tuneForm').onsubmit = (e) => {
   e.preventDefault();
   const mhz = parseFloat($('tuneInput').value.replace(',', '.'));
@@ -427,8 +511,35 @@ $('replayBtn').onclick = () => command(CMD.REPLAY);
 $('clearBtn').onclick = () => command(CMD.CLEAR);
 
 // ---- screen ----
-function render() {
+let favKey = '';
+function render(forceSettings) {
   const on = connected;
+  // Favorites list: rebuilt only when it changes (rebuilding an open picker would close it)
+  const fs = $('favSelect');
+  const key = radio.favorites ? radio.favorites.map((x) => x.label).join('|') : 'none';
+  if (key !== favKey) {
+    favKey = key;
+    fs.innerHTML = '';
+    const head = document.createElement('option'); head.value = '';
+    head.textContent = !radio.favorites ? (on && !chars.favorites ? 'Favorites (needs firmware ble3)' : 'Favorites…')
+      : (radio.favorites.length ? `Favorites (${radio.favorites.length})…` : 'No favorites saved');
+    fs.appendChild(head);
+    (radio.favorites || []).forEach((f) => { const o = document.createElement('option'); o.value = f.freq; o.textContent = f.label; fs.appendChild(o); });
+  }
+  if (document.activeElement !== fs) {
+    const match = (radio.favorites || []).some((f) => f.freq === radio.freq);
+    fs.value = match ? String(radio.freq) : '';
+  }
+  // Settings: show what the radio reports (a refused change snaps back)
+  const card = $('settingsCard');
+  card.hidden = on && !chars.settings;
+  if (radio.settings) {
+    for (let i = 1; i <= 6; i++) {
+      const sel = $('set' + i);
+      if (forceSettings || document.activeElement !== sel) sel.value = String(radio.settings[i]);
+    }
+    $('rowSet4').hidden = radio.settings[4] === 255;
+  }
   $('connectRow').hidden = on || (!DEMO && !navigator.bluetooth);
   $('connectBtn').hidden = !!device;
   $('reconnectBtn').hidden = !device;
@@ -446,7 +557,11 @@ function render() {
   else { dc.textContent = `Delayed ${(radio.delay / 10).toFixed(1)} s`; dc.className = 'chip delayed'; }
 
   const delayed = radio.delay > 0 || replay;
-  document.querySelectorAll('section.card button, #tuneInput, #volSlider').forEach((b) => { b.disabled = !on; });
+  document.querySelectorAll('section.card button, #tuneInput, #volSlider, section.card select').forEach((b) => { b.disabled = !on; });
+  if (on) {
+    fs.disabled = !radio.favorites || !radio.favorites.length;
+    document.querySelectorAll('#settingsCard select').forEach((sel) => { sel.disabled = !radio.settings; });
+  }
   if (on) {
     $('delayDown').disabled = $('delayUp').disabled = !(radio.delay > 0) || isSync || replay;
     $('replayBtn').disabled = !delayed || isSync;
@@ -488,32 +603,42 @@ render();
 if (DEMO) {
   class FakeChar extends EventTarget {
     constructor(name, sim) { super(); this.name = name; this.sim = sim; }
-    async readValue() { return this.value = new DataView(encode(this.name, this.sim[this.name])); }
+    async readValue() { return this.value = new DataView(this.sim.bytes(this.name).buffer); }
     async startNotifications() {}
-    async writeValueWithResponse(buf) { await new Promise((r) => setTimeout(r, 40)); this.sim.write(this.name, decode(new DataView(buf))); }
-    push() { this.value = new DataView(encode(this.name, this.sim[this.name])); this.dispatchEvent(new Event('characteristicvaluechanged')); }
+    async writeValueWithResponse(buf) { await new Promise((r) => setTimeout(r, 40)); this.sim.write(this.name, new Uint8Array(buf)); }
+    push() { this.value = new DataView(this.sim.bytes(this.name).buffer); this.dispatchEvent(new Event('characteristicvaluechanged')); }
   }
-  const favs = [937, 1011, 1055];
+  const favs = [[937, 'KDXE'], [1011, ''], [1055, 'KGFY'], [1041, 'KWBF']];
   const sim = {
-    volume: 6, freq: 937, delay: 0, command: 0, status: 0, holdStart: 0, replayEnd: 0,
+    volume: 6, freq: 937, delay: 0, command: 0, status: 0, favRev: 1, holdStart: 0,
+    settings: [1, 1, 0, 20, 255, 0, 0], // an M radio: no RDS
+    bytes(n) {
+      if (n === 'volume' || n === 'command') return new Uint8Array([this[n]]);
+      if (n === 'freq' || n === 'delay') return new Uint8Array([this[n] & 255, this[n] >> 8]);
+      if (n === 'status') return new Uint8Array([this.status, this.favRev]);
+      if (n === 'settings') return new Uint8Array(this.settings);
+      const sorted = favs.slice().sort((a, b) => a[0] - b[0]);
+      const out = [sorted.length];
+      sorted.forEach(([f, l]) => { out.push((f - 875) / 2); for (let i = 0; i < 4; i++) out.push(l.charCodeAt(i) || 0); });
+      return new Uint8Array(out);
+    },
     set(k, v) { this[k] = v; fake[k].push(); },
-    write(name, v) {
+    write(name, b) {
+      const v = b.length >= 2 ? b[0] | (b[1] << 8) : b[0];
       if (name === 'volume') this.set('volume', Math.min(15, v));
       else if (name === 'freq') { this.set('freq', 875 + Math.round((v - 875) / 2) * 2); this.set('delay', 0); }
       else if (name === 'delay') this.delay > 0 && this.set('delay', Math.min(600, v));
-      else if (name === 'command') {
-        const ok = this.cmd(v); this.set('command', ok ? v : 0x80 | v);
+      else if (name === 'command') { const ok = this.cmd(v); this.set('command', ok ? v : 0x80 | v); }
+      else if (name === 'settings') {
+        const [i, val] = b, ok = { 1: [0, 1], 2: [0, 1], 3: [15, 20, 25, 30], 4: [], 5: [0, 1], 6: [0, 1, 2, 3] }[i];
+        if (ok && ok.includes(val)) { this.settings[i] = val; if (i === 5) this.set('delay', 0); }
+        fake.settings.push(); // real values back either way
       }
     },
     cmd(c) {
       const delayed = this.delay > 0;
       if (c === 1) { if (!delayed) return false; this.set('status', this.status ^ ST.REPLAY); return true; }
       if (c === 2) { if (!delayed) return false; this.set('status', 0); this.set('delay', 0); return true; }
-      if (c === 3 || c === 4) {
-        const list = c === 3 ? favs.filter((f) => f > this.freq) : favs.filter((f) => f < this.freq).reverse();
-        const f = list[0] || (c === 3 ? favs[0] : favs[favs.length - 1]);
-        this.set('freq', f); this.set('delay', 0); return true;
-      }
       if (c === 5 || c === 6) { if (delayed) return false; this.set('freq', Math.max(879, Math.min(1079, this.freq + (c === 5 ? 6 : -6)))); return true; }
       if (c === 7) { if (delayed || this.status & ST.SETTING) return false; this.holdStart = Date.now(); this.set('status', ST.SETTING | ST.PHONE_HOLD); return true; }
       if (c === 8) { if (!(this.status & ST.PHONE_HOLD)) return false; this.set('delay', Math.round((Date.now() - this.holdStart) / 100)); this.set('status', 0); return true; }
@@ -521,12 +646,13 @@ if (DEMO) {
     },
   };
   const fake = {};
-  for (const n of ['volume', 'freq', 'delay', 'command', 'status']) fake[n] = new FakeChar(n, sim);
+  for (const n of ['volume', 'freq', 'delay', 'command', 'status', 'favorites', 'settings']) fake[n] = new FakeChar(n, sim);
+  window.demoAddFavorite = (f, l) => { favs.push([f, l || '']); sim.favRev++; fake.status.push(); };
   device = { name: 'Demo radio' };
   chars = fake; radio.hasStatus = true; connected = true;
   (async () => {
     for (const n of Object.keys(fake)) await readChar(n);
-    for (const n of Object.keys(fake)) fake[n].addEventListener('characteristicvaluechanged', onNotify(n));
+    for (const n of Object.keys(fake)) if (n !== 'favorites') fake[n].addEventListener('characteristicvaluechanged', onNotify(n));
     setState('Connected'); log('INFO', 'demo mode: no Bluetooth, a pretend radio'); render();
   })();
 }
