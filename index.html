@@ -162,7 +162,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-11-27d';
+window.PAGE_VERSION = '2026-11-27e';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -181,6 +181,9 @@ window.addEventListener('unhandledrejection', function (e) {
 });
 </script>
 <script>
+// Everything is wrapped in a function so none of its names (device, log, connect...)
+// can clash with the globals a Web Bluetooth browser like Bluefy injects into the page.
+(function () {
 'use strict';
 // ---- Bluetooth interface (from src/ble_control.h on branch test/ble-control) ----
 const BASE = '-6b2e-4d3a-9c51-5a7e3b2d1f00';
@@ -527,6 +530,8 @@ if (DEMO) {
     setState('Connected'); log('INFO', 'demo mode: no Bluetooth, a pretend radio'); render();
   })();
 }
+window.remoteDebug = { command: function (c) { return command(c); }, radio: radio }; // for testing from a console
+})();
 </script>
 </body>
 </html>
