@@ -92,7 +92,9 @@
   <span id="state" class="pill">Disconnected</span>
 </header>
 
-<div id="notice" class="card">Open this page in the <b>Bluefy</b> app on iPhone, or Chrome on a computer.</div>
+<div id="notice" class="card">Open this page in the <b>Bluefy</b> app on iPhone, or Chrome on a computer.
+  <div style="margin-top:14px"><button id="copyLink" class="primary" style="width:100%">Copy link for Bluefy</button></div>
+  <div class="hint">Then open Bluefy: it offers to go to the copied link.</div></div>
 
 <section id="connectRow">
   <button id="connectBtn" class="primary">Connect</button>
@@ -160,7 +162,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-11-27c';
+window.PAGE_VERSION = '2026-11-27d';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -469,6 +471,11 @@ setInterval(() => { if (syncing()) render(); }, 100);
 log('INFO', `page ${window.PAGE_VERSION}, Web Bluetooth ${navigator.bluetooth ? 'available' : 'MISSING'}, ${navigator.userAgent}`);
 if (!DEMO && !navigator.bluetooth) {
   $('notice').style.display = 'block';
+  $('copyLink').onclick = async () => {
+    const url = location.origin + location.pathname;
+    try { await navigator.clipboard.writeText(url); toast('Copied \u2014 now open Bluefy.'); }
+    catch (e) { prompt('Copy this link, then open Bluefy:', url); }
+  };
   $('connectRow').hidden = true;
   log('ERR', 'navigator.bluetooth is missing');
 }
