@@ -15,11 +15,21 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink);
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); color: var(--ink);
     font: 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 14px)
-                  calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 14px);
-         max-width: 560px; margin: 0 auto; touch-action: manipulation; }
+  body { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #app { position: fixed; top: 0; bottom: 0; left: 0; right: 0; max-width: 560px; margin: 0 auto;
+         display: flex; flex-direction: column;
+         padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) 0 calc(env(safe-area-inset-left) + 12px); }
+  #top { flex: none; }
+  #panels { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  #tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+          margin: 0 -12px; padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px);
+          background: #0b0e0b; border-top: 1px solid var(--line); }
+  #tabs button { min-height: 50px; border: 0; background: transparent; color: var(--dim); font-size: 15px; border-radius: 12px; }
+  #tabs button.on { background: var(--panel2); color: var(--accent); }
+  input, select { -webkit-user-select: text; user-select: text; }
+  .logcard #log { max-height: none; }
   button, input { font: inherit; color: inherit; touch-action: manipulation; }
   button { min-height: 52px; border: 1px solid var(--line); background: var(--panel2);
            border-radius: var(--r); padding: 0 14px; font-weight: 600; cursor: pointer; }
@@ -28,7 +38,7 @@
   .primary { background: var(--accent); color: #142014; border-color: var(--accent); }
   .danger { background: var(--red); color: #fff; border-color: var(--red); }
 
-  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
   header h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: 0.2px; }
   .pill { font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 999px; white-space: nowrap;
           background: var(--panel2); color: var(--dim); border: 1px solid var(--line); }
@@ -36,20 +46,20 @@
   .pill.connecting { color: #142014; background: #e8c66a; border-color: #e8c66a; }
   .pill.demo { color: #fff; background: var(--blue); border-color: var(--blue); }
 
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 12px; margin-bottom: 10px; }
   .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); font-weight: 700; }
 
   #notice { display: none; text-align: center; padding: 22px 16px; font-size: 18px; }
   #connectRow { display: grid; gap: 10px; }
   #connectRow button { min-height: 64px; font-size: 20px; }
 
-  .readout { text-align: center; padding: 16px 10px 14px; }
-  #screen { width: min(82vw, 340px); height: min(82vw, 340px); display: block; margin: 0 auto;
+  .readout { text-align: center; padding: 6px 0 10px; }
+  #screen { width: var(--scr, 260px); height: var(--scr, 260px); display: block; margin: 0 auto;
             border-radius: 50%; box-shadow: 0 0 0 6px #0b0e0b, 0 10px 30px rgba(0,0,0,.6); }
   .station { font-size: 64px; font-weight: 800; letter-spacing: -1px; line-height: 1; font-variant-numeric: tabular-nums; }
   .station small { font-size: 24px; font-weight: 700; color: var(--dim); margin-left: 4px; letter-spacing: 0; }
-  .subrow { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
-  .chip { font-size: 22px; font-weight: 700; padding: 8px 14px; border-radius: 12px; background: var(--panel2);
+  .subrow { display: flex; justify-content: center; gap: 8px; margin-top: 12px; flex-wrap: nowrap; }
+  .chip { font-size: 17px; font-weight: 700; padding: 6px 12px; border-radius: 12px; background: var(--panel2); white-space: nowrap;
           font-variant-numeric: tabular-nums; border: 1px solid var(--line); }
   .chip.live { color: var(--accent); }
   .chip.delayed { color: #fff; background: var(--red); border-color: var(--red); }
@@ -61,7 +71,7 @@
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
   .row { display: flex; gap: 10px; align-items: center; }
-  .row + .row, .grid2 + .grid2, .row + .grid2, .grid2 + .row { margin-top: 10px; }
+  .row + .row, .grid2 + .grid2, .row + .grid2, .grid2 + .row, .vol + .grid2 { margin-top: 8px; }
   .big { font-size: 22px; }
 
   .vol { display: grid; grid-template-columns: 56px 1fr 56px; gap: 12px; align-items: center; }
@@ -88,9 +98,7 @@
            box-shadow: 0 6px 24px rgba(0,0,0,.5); }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  details { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 0 14px; }
-  summary { min-height: 52px; display: flex; align-items: center; font-weight: 700; color: var(--dim); cursor: pointer; }
-  #log { font: 12px/1.45 ui-monospace, Menlo, monospace; max-height: 50vh; overflow: auto; white-space: pre-wrap;
+  #log { font: 12px/1.45 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre-wrap;
          word-break: break-word; background: #0a0d0a; border-radius: 10px; padding: 8px; margin-bottom: 10px; }
   #log .ERR { color: #ff8a8a; } #log .WRITE { color: #ffd37a; } #log .NOTIFY { color: var(--accent); }
   #log .READ { color: #9fd0ff; } #log .INFO { color: var(--dim); }
@@ -99,8 +107,9 @@
 </style>
 </head>
 <body>
+<div id="app">
 <header>
-  <h1>Sports Monster Sync Remote</h1>
+  <h1>Sports Monster Sync</h1>
   <span id="state" class="pill">Disconnected</span>
 </header>
 
@@ -108,31 +117,28 @@
   <div style="margin-top:14px"><button id="copyLink" class="primary" style="width:100%">Copy link for Bluefy</button></div>
   <div class="hint">Then open Bluefy: it offers to go to the copied link.</div></div>
 
-<section id="connectRow">
-  <button id="connectBtn" class="primary">Connect</button>
-  <button id="reconnectBtn" class="primary" hidden>Reconnect</button>
-</section>
-
-<section class="card readout" style="margin-top:12px">
+<div id="top" class="readout">
   <canvas id="screen" width="720" height="720" aria-label="Radio screen"></canvas>
   <div class="subrow">
     <span class="chip" id="volChip">Vol --</span>
     <span class="chip" id="delayChip">--</span>
     <button class="chip vubtn" id="vuBtn">VU on</button>
   </div>
+</div>
+
+<main id="panels">
+<section id="connectRow">
+  <button id="connectBtn" class="primary">Connect</button>
+  <button id="reconnectBtn" class="primary" hidden>Reconnect</button>
 </section>
 
+<div class="panel" id="tab-radio">
 <section class="card">
-  <h2>Volume</h2>
   <div class="vol">
     <button id="volDown" class="big" aria-label="Volume down">−</button>
     <input id="volSlider" type="range" min="0" max="15" step="1" value="0" aria-label="Volume">
     <button id="volUp" class="big" aria-label="Volume up">+</button>
   </div>
-</section>
-
-<section class="card">
-  <h2>Tuning</h2>
   <div class="grid2">
     <button id="tuneDown" class="big" aria-label="Tune down 0.2 MHz">◀ 0.2</button>
     <button id="tuneUp" class="big" aria-label="Tune up 0.2 MHz">0.2 ▶</button>
@@ -147,9 +153,10 @@
     <button type="submit" class="primary">Go</button>
   </form>
 </section>
+</div>
 
+<div class="panel" id="tab-sync" hidden>
 <section class="card">
-  <h2>EZ-SYNC delay</h2>
   <button id="syncBtn" class="primary">Start Sync</button>
   <div class="hint" id="syncHint">Tap when the radio is ahead of the TV, tap again when the TV catches up.</div>
   <div class="grid2" style="margin-top:12px">
@@ -161,9 +168,10 @@
     <button id="clearBtn">Clear delay</button>
   </div>
 </section>
+</div>
 
+<div class="panel" id="tab-settings" hidden>
 <section class="card" id="settingsCard">
-  <h2>Radio settings</h2>
   <div class="setrow"><label for="set1">LED level</label>
     <select id="set1" data-idx="1"><option value="1">High</option><option value="0">Low</option></select></div>
   <div class="setrow"><label for="set2">Reverse dials</label>
@@ -176,20 +184,31 @@
     <select id="set5" data-idx="5"><option value="0">One minute</option><option value="1">Two minutes</option></select></div>
   <div class="setrow"><label for="set6">Audio EQ</label>
     <select id="set6" data-idx="6"><option value="0">Flat</option><option value="1">Voice</option><option value="2">Soft &amp; Mellow</option><option value="3">Rock</option></select></div>
-  <div class="hint">Changes are saved on the radio, as in its Settings menu. Changing the delay range clears any delay.</div>
+  <div class="hint">Saved on the radio, as in its Settings menu. Changing the delay range clears any delay.</div>
 </section>
+</div>
 
-<details id="debug">
-  <summary>Debug log</summary>
+<div class="panel" id="tab-log" hidden>
+<div class="card logcard">
   <div class="logbar"><button id="clearLog">Clear</button><button id="readAll">Read all now</button></div>
   <div id="log"></div>
-</details>
+</div>
+</div>
+</main>
+
+<nav id="tabs">
+  <button data-tab="radio" class="on">Radio</button>
+  <button data-tab="sync">Sync</button>
+  <button data-tab="settings">Settings</button>
+  <button data-tab="log">Log</button>
+</nav>
+</div>
 
 <div id="toast"></div>
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-11-27i';
+window.PAGE_VERSION = '2026-11-27j';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -536,9 +555,10 @@ $('replayBtn').onclick = () => command(CMD.REPLAY);
 $('clearBtn').onclick = () => command(CMD.CLEAR);
 
 // ---- screen ----
-let favKey = '';
+let favKey = '', lastOn = null;
 function render(forceSettings) {
   const on = connected;
+  if (on !== lastOn) { lastOn = on; requestAnimationFrame(fitScreen); } // the Connect row comes and goes
   // Favorites list: rebuilt only when it changes (rebuilding an open picker would close it)
   const fs = $('favSelect');
   const key = radio.favorites ? radio.favorites.map((x) => x.label).join('|') : 'none';
@@ -709,6 +729,30 @@ function drawScreen(now) {
 const FONT_NUDGE = { freq: 3.5, call: 1.75, vu: 0 };
 $('screen').onclick = () => { logDisplay = !logDisplay; log('INFO', `display notifications ${logDisplay ? 'logged' : 'not logged'}`); };
 requestAnimationFrame(drawScreen);
+
+// ---- app frame: bottom tabs, and the round screen sized to the space left ----
+document.querySelectorAll('#tabs button').forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.panel').forEach((pn) => { pn.hidden = pn.id !== 'tab-' + b.dataset.tab; });
+    $('panels').scrollTop = 0;
+    if (b.dataset.tab === 'log') logEl.scrollTop = logEl.scrollHeight;
+  };
+});
+let radioPanelH = 0;
+function fitScreen() {
+  const rp = $('tab-radio');
+  if (!rp.hidden) radioPanelH = rp.offsetHeight; // the tallest everyday tab sets the room left
+  const app = $('app'), top = $('top');
+  const used = $('state').parentElement.offsetHeight + 6 + ($('notice').offsetHeight || 0)
+    + (top.offsetHeight - $('screen').offsetHeight) + $('tabs').offsetHeight
+    + radioPanelH + $('connectRow').offsetHeight + 12;
+  const avail = app.clientHeight - used;
+  const scr = Math.round(Math.max(140, Math.min(340, avail, app.clientWidth - 24)));
+  document.documentElement.style.setProperty('--scr', scr + 'px');
+}
+window.addEventListener('resize', fitScreen);
+window.addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
 
 // ---- start ----
 log('INFO', `page ${window.PAGE_VERSION}, Web Bluetooth ${navigator.bluetooth ? 'available' : 'MISSING'}, ${navigator.userAgent}`);
