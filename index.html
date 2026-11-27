@@ -159,6 +159,20 @@
 <div id="toast"></div>
 
 <script>
+// Catches errors (including ones that stop the main script loading) and shows them.
+window.PAGE_VERSION = '2026-11-27b';
+window.addEventListener('error', function (e) {
+  var l = document.getElementById('log'), t = document.getElementById('toast');
+  var msg = 'Page error: ' + (e.message || e) + (e.lineno ? ' (line ' + e.lineno + ')' : '');
+  if (l) { var d = document.createElement('div'); d.className = 'ERR'; d.textContent = msg; l.appendChild(d); }
+  if (t) { t.textContent = msg; t.classList.add('show'); }
+});
+window.addEventListener('unhandledrejection', function (e) {
+  var l = document.getElementById('log');
+  if (l) { var d = document.createElement('div'); d.className = 'ERR'; d.textContent = 'Unhandled: ' + (e.reason && e.reason.message || e.reason); l.appendChild(d); }
+});
+</script>
+<script>
 'use strict';
 // ---- Bluetooth interface (from src/ble_control.h on branch test/ble-control) ----
 const BASE = '-6b2e-4d3a-9c51-5a7e3b2d1f00';
@@ -304,6 +318,7 @@ function setState(s) {
   el.className = 'pill ' + (DEMO && s === 'Connected' ? 'demo' : s.toLowerCase());
 }
 async function connect(reuse) {
+  log('INFO', `Connect tapped (${reuse ? 'reconnect' : 'new'})`);
   try {
     setState('Connecting');
     if (!reuse || !device) {
@@ -445,6 +460,7 @@ function syncSeconds() { return syncStartedAt ? ((Date.now() - syncStartedAt) / 
 setInterval(() => { if (syncing()) render(); }, 100);
 
 // ---- start ----
+log('INFO', `page ${window.PAGE_VERSION}, Web Bluetooth ${navigator.bluetooth ? 'available' : 'MISSING'}, ${navigator.userAgent}`);
 if (!DEMO && !navigator.bluetooth) {
   $('notice').style.display = 'block';
   $('connectRow').hidden = true;
