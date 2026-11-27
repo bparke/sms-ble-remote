@@ -186,7 +186,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-11-27g';
+window.PAGE_VERSION = '2026-11-27h';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -664,7 +664,8 @@ function drawScreen(now) {
   ctx.font = '46px ArchivoSB';
   if (radio.freq !== null) textTracked(ctx, (radio.freq / 10).toFixed(1), 120, 81 + FONT_NUDGE.freq, -1);
   ctx.font = '18px ArchivoSB';
-  if (d.letters) textTracked(ctx, `${d.letters} \u2022 FM`, 120, 127 + FONT_NUDGE.call, 1.4);
+  // as the radio's formatCallsignLabel(): "KGFY • FM", or just "FM" with no station letters
+  if (radio.freq !== null) textTracked(ctx, d.letters ? `${d.letters} \u2022 FM` : 'FM', 120, 127 + FONT_NUDGE.call, 1.4);
   // volume bar (x 42, y 149, 10 x 12 x 5)
   for (let i = 0; i < 10; i++) { ctx.fillStyle = i < d.bars ? INK : UNLIT; ctx.fillRect(42 + i * 16, 149, 12, 5); }
   // VU label + needle (pivot 120,120, length 92, 223 -> 137 deg, shown only below the bracket at y 162)
