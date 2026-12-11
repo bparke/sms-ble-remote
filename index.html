@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-11i';
+window.PAGE_VERSION = '2026-12-11j';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -292,6 +292,10 @@ const STATIONS = [
   { name: 'WKLH 96.5', note: 'Classic rock, Milwaukee · https', fmt: 'aac', url: 'https://live.amperwave.net/direct/saga-wklhfmaac-ibc2', freq: '96.5', call: 'WKLH', desc: 'Classic Rock 96.5, Milwaukee' },
   { name: 'ESPN 1000', note: 'Sports, Chicago', fmt: 'mp3', url: 'http://live.amperwave.net/direct/goodkarma-wmvpammp3-ibc1', freq: '', call: 'WMVP', desc: 'ESPN 1000 Chicago' },
   { name: '95.5 WSB', note: 'Georgia Bulldogs flagship, Atlanta', fmt: 'aac', url: 'https://ad-oom-cmg.streamguys1.com/atl750/atl750-sgplayer-aac', freq: '95.5', call: 'WSB', desc: '95.5 WSB Atlanta, Georgia Bulldogs' },
+  { name: 'ESPN 700', note: 'Utah Utes flagship, Salt Lake City', fmt: 'aac', url: 'https://kallam.streamon.fm/stream/KALLAM-48k.aac', freq: '92.1', call: 'KALL', desc: 'ESPN 700 Salt Lake City, Utah Utes' },
+  { name: 'WSBT 960', note: 'Notre Dame flagship, South Bend', fmt: 'aac', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/WSBTAMAAC.aac', freq: '', call: 'WSBT', desc: 'WSBT 960 South Bend, Notre Dame' },
+  { name: 'WBRF 98.1', note: 'Wake Forest flagship, Galax VA', fmt: 'aac', url: 'https://live.amperwave.net/direct/blueridgeradio-wbrffmaac-ibc4', freq: '98.1', call: 'WBRF', desc: 'Classic Country 98.1, Wake Forest' },
+  { name: '1300 The Zone', note: 'Texas Longhorns flagship, Austin', fmt: 'aac', url: 'https://stream.revma.ihrhls.com/zc2181', freq: '98.1', call: 'KVET', desc: '1300 The Zone Austin, Texas Longhorns' },
 ];
 const STREAM_STATE = ['Off — playing FM', 'No Wi-Fi saved', 'Joining Wi-Fi…', 'Wi-Fi failed — retrying', 'Connecting…', 'Buffering…', 'Playing', 'Stream failed — retrying'];
 // Screen art: DisplayDesigner exports of screen 3 (live) and screen 20 (delayed),
