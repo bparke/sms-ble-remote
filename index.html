@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-11h';
+window.PAGE_VERSION = '2026-12-11i';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -291,6 +291,7 @@ const STATIONS = [
   // Amperwave stations: need the HTTP/1.0 fix (firmware 2026-12-11, chunked-transfer crash). 2 min each, 0 dropouts.
   { name: 'WKLH 96.5', note: 'Classic rock, Milwaukee · https', fmt: 'aac', url: 'https://live.amperwave.net/direct/saga-wklhfmaac-ibc2', freq: '96.5', call: 'WKLH', desc: 'Classic Rock 96.5, Milwaukee' },
   { name: 'ESPN 1000', note: 'Sports, Chicago', fmt: 'mp3', url: 'http://live.amperwave.net/direct/goodkarma-wmvpammp3-ibc1', freq: '', call: 'WMVP', desc: 'ESPN 1000 Chicago' },
+  { name: '95.5 WSB', note: 'Georgia Bulldogs flagship, Atlanta', fmt: 'aac', url: 'https://ad-oom-cmg.streamguys1.com/atl750/atl750-sgplayer-aac', freq: '95.5', call: 'WSB', desc: '95.5 WSB Atlanta, Georgia Bulldogs' },
 ];
 const STREAM_STATE = ['Off — playing FM', 'No Wi-Fi saved', 'Joining Wi-Fi…', 'Wi-Fi failed — retrying', 'Connecting…', 'Buffering…', 'Playing', 'Stream failed — retrying'];
 // Screen art: DisplayDesigner exports of screen 3 (live) and screen 20 (delayed),
