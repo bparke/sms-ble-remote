@@ -174,10 +174,10 @@
 </section>
 <section class="card">
   <h2>Other stream address</h2>
-  <input id="customUrl" class="field" type="url" enterkeyhint="go" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http://…">
+  <input id="customUrl" class="field" type="url" enterkeyhint="go" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http:// or https://…">
   <div class="grid2"><select id="customFmt" aria-label="Format"><option value="aac">AAC</option><option value="mp3">MP3</option></select>
     <button id="customPlay" class="primary">Play</button></div>
-  <div class="hint">http:// only for now — the radio can't play https:// yet.</div>
+  <div class="hint">http:// or https:// (https needs the 2026-12-11 test firmware or later).</div>
 </section>
 <section class="card">
   <h2>Wi-Fi for streaming</h2>
@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-11f';
+window.PAGE_VERSION = '2026-12-11g';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -270,7 +270,7 @@ const UUID = {
   wifiScan:  '8f1c000d' + BASE, // write = scan; read/notify: [status, count, then rssi, flags, len, name...]
 };
 const WRITE_ONLY = ['wifi'], NO_NOTIFY = ['favorites', 'wifi', 'stream'];
-// Test stations (from the SSD's "WIFI Radio/URL Streams"; plain http, the radio can't do https yet)
+// Test stations (from the SSD's "WIFI Radio/URL Streams"). http, or https with the server's certificate checked.
 // freq / call / desc go to the radio's screen with the stream (frequency, "KVRO • WIFI", scrolling text).
 const STATIONS = [
   { name: 'KSPI 93.7 FM', note: 'Hits, OSU sports', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KSPIFM', freq: '93.7', call: 'KSPI', desc: 'Hit Music, OSU Sports' },
@@ -284,6 +284,10 @@ const STATIONS = [
   // BBC World Service via Vermont Public Radio's 24 kbps relay (US server). BBC's own 56 kbps London feed
   // dropped out ~21 times a minute on the radio (2026-12-11); this one played a minute with none.
   { name: 'BBC World Service', note: 'News, via Vermont Public Radio', fmt: 'mp3', url: 'http://vprbbc.streamguys.net/vprbbc24.mp3', freq: '', call: 'BBC', desc: 'BBC World Service' },
+  // https (encrypted, certificate checked) - each played on the bench radio with 0 dropouts, 2026-12-11
+  { name: 'ESPN 101.7 The Team', note: 'Sports, Albuquerque · https', fmt: 'aac', url: 'https://ice8.securenetsystems.net/KQTM', freq: '101.7', call: 'KQTM', desc: 'ESPN 101.7 The Team, Albuquerque' },
+  { name: 'Cleveland Browns Radio', note: 'Browns network · https', fmt: 'mp3', url: 'https://cbfc.streamguys1.com/cbdaily.mp3', freq: '', call: 'BROWNS', desc: 'Cleveland Browns Radio' },
+  { name: 'Seattle Sports 710', note: 'KIRO AM, Seattle · https', fmt: 'aac', url: 'https://bonneville.cdnstream1.com/2642_48.aac', freq: '', call: 'KIRO', desc: 'Seattle Sports 710 AM' },
 ];
 const STREAM_STATE = ['Off — playing FM', 'No Wi-Fi saved', 'Joining Wi-Fi…', 'Wi-Fi failed — retrying', 'Connecting…', 'Buffering…', 'Playing', 'Stream failed — retrying'];
 // Screen art: DisplayDesigner exports of screen 3 (live) and screen 20 (delayed),
@@ -621,7 +625,7 @@ document.querySelectorAll('#settingsCard select').forEach((sel) => {
 // ---- streaming (1.1.0 stream test builds) ----
 function playStream(fmt, url, st) {
   url = url.trim();
-  if (!/^http:\/\//i.test(url)) { toast(/^https:/i.test(url) ? 'The radio can only play http:// streams for now.' : 'The address must start with http://'); return; }
+  if (!/^https?:\/\//i.test(url)) { toast('The address must start with http:// or https://'); return; }
   if (radio.stream && radio.stream.state === 1) toast('Save the Wi-Fi first (bottom of this tab).');
   const extra = st ? `\n${st.freq || ''}\n${st.call || ''}\n${st.desc || ''}` : '';
   writeText('stream', `${fmt} ${url}${extra}`, `play ${fmt} ${url}${st ? ` (${st.freq} ${st.call}, ${st.desc})` : ''}`);
