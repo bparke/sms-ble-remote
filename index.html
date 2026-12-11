@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-11d';
+window.PAGE_VERSION = '2026-12-11e';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -277,6 +277,11 @@ const STATIONS = [
   { name: 'Pete 94.3', note: 'KSPI AM', fmt: 'aac', url: 'http://ice42.securenetsystems.net/KSPI', freq: '94.3', call: 'KSPI', desc: 'Pete 94.3, KSPI AM' },
   { name: 'KGFY 105.5', note: 'Cowboy Country', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KGFY', freq: '105.5', call: 'KGFY', desc: 'Cowboy Country' },
   { name: 'KVRO 101.1', note: 'Classic Hits', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KVRO', freq: '101.1', call: 'KVRO', desc: 'Classic Hits, Stillwater Pioneers' },
+  // Added 2026-12-11 from radio-browser.info, each played on the bench radio (all plain http; redirects stay http)
+  { name: 'KOSU 91.7', note: 'NPR News, Stillwater', fmt: 'mp3', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KOSUFM_NEWS.mp3', freq: '91.7', call: 'KOSU', desc: 'NPR News, Stillwater' },
+  { name: 'The Sports Animal 98.1', note: 'Sports talk, OKC', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/WWLSAMAAC.aac', freq: '98.1', call: 'WWLS', desc: 'The Sports Animal, Oklahoma City' },
+  { name: 'ESPN 99.5', note: 'Sports, NW Arkansas', fmt: 'aac', url: 'http://ice5.securenetsystems.net/KAKSFM', freq: '99.5', call: 'KAKS', desc: 'ESPN 99.5 Northwest Arkansas' },
+  { name: 'BBC World Service', note: 'News, London', fmt: 'mp3', url: 'http://stream.live.vc.bbcmedia.co.uk/bbc_world_service', freq: '', call: 'BBC', desc: 'BBC World Service' },
 ];
 const STREAM_STATE = ['Off — playing FM', 'No Wi-Fi saved', 'Joining Wi-Fi…', 'Wi-Fi failed — retrying', 'Connecting…', 'Buffering…', 'Playing', 'Stream failed — retrying'];
 // Screen art: DisplayDesigner exports of screen 3 (live) and screen 20 (delayed),
