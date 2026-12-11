@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-11c';
+window.PAGE_VERSION = '2026-12-11d';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -271,11 +271,12 @@ const UUID = {
 };
 const WRITE_ONLY = ['wifi'], NO_NOTIFY = ['favorites', 'wifi', 'stream'];
 // Test stations (from the SSD's "WIFI Radio/URL Streams"; plain http, the radio can't do https yet)
+// freq / call / desc go to the radio's screen with the stream (frequency, "KVRO • WIFI", scrolling text).
 const STATIONS = [
-  { name: 'KSPI 93.7 FM', note: 'Hits, OSU sports', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KSPIFM' },
-  { name: 'Pete 94.3', note: 'KSPI AM', fmt: 'aac', url: 'http://ice42.securenetsystems.net/KSPI' },
-  { name: 'KGFY 105.5', note: 'Cowboy Country', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KGFY' },
-  { name: 'KVRO 101.1', note: 'Classic Hits', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KVRO' },
+  { name: 'KSPI 93.7 FM', note: 'Hits, OSU sports', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KSPIFM', freq: '93.7', call: 'KSPI', desc: 'Hit Music, OSU Sports' },
+  { name: 'Pete 94.3', note: 'KSPI AM', fmt: 'aac', url: 'http://ice42.securenetsystems.net/KSPI', freq: '94.3', call: 'KSPI', desc: 'Pete 94.3, KSPI AM' },
+  { name: 'KGFY 105.5', note: 'Cowboy Country', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KGFY', freq: '105.5', call: 'KGFY', desc: 'Cowboy Country' },
+  { name: 'KVRO 101.1', note: 'Classic Hits', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KVRO', freq: '101.1', call: 'KVRO', desc: 'Classic Hits, Stillwater Pioneers' },
 ];
 const STREAM_STATE = ['Off — playing FM', 'No Wi-Fi saved', 'Joining Wi-Fi…', 'Wi-Fi failed — retrying', 'Connecting…', 'Buffering…', 'Playing', 'Stream failed — retrying'];
 // Screen art: DisplayDesigner exports of screen 3 (live) and screen 20 (delayed),
@@ -611,11 +612,12 @@ document.querySelectorAll('#settingsCard select').forEach((sel) => {
 });
 
 // ---- streaming (1.1.0 stream test builds) ----
-function playStream(fmt, url) {
+function playStream(fmt, url, st) {
   url = url.trim();
   if (!/^http:\/\//i.test(url)) { toast(/^https:/i.test(url) ? 'The radio can only play http:// streams for now.' : 'The address must start with http://'); return; }
   if (radio.stream && radio.stream.state === 1) toast('Save the Wi-Fi first (bottom of this tab).');
-  writeText('stream', `${fmt} ${url}`, `play ${fmt} ${url}`);
+  const extra = st ? `\n${st.freq || ''}\n${st.call || ''}\n${st.desc || ''}` : '';
+  writeText('stream', `${fmt} ${url}${extra}`, `play ${fmt} ${url}${st ? ` (${st.freq} ${st.call}, ${st.desc})` : ''}`);
 }
 $('streamStop').onclick = () => writeText('stream', 'stop', 'stop');
 $('customPlay').onclick = () => playStream($('customFmt').value, $('customUrl').value);
@@ -692,7 +694,7 @@ function renderStreams(on) {
       b.innerHTML = `<span></span><small></small>`;
       b.firstChild.textContent = (isOn ? '▶ ' : '') + st.name;
       b.lastChild.textContent = st.note;
-      b.onclick = () => playStream(st.fmt, st.url);
+      b.onclick = () => playStream(st.fmt, st.url, st);
       list.appendChild(b);
     });
   }
@@ -966,7 +968,7 @@ if (DEMO) {
         this.sTimers.forEach(clearTimeout); this.sTimers = [];
         const go = (st) => { this.sState = st; fake.streamStatus.push(); };
         if (text === 'stop') { go(0); return; }
-        this.streamText = text; this.set('delay', 0);
+        this.streamText = text.split('\n')[0]; this.set('delay', 0);
         if (!this.wifiSaved) { go(1); return; }
         [[0, 2], [900, 4], [1500, 5], [2100, 6]].forEach(([ms, st]) => this.sTimers.push(setTimeout(() => go(st), ms)));
         return;
