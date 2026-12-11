@@ -101,6 +101,10 @@
   .stations button { text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .stations button small { color: var(--dim); font-weight: 600; font-size: 13px; }
   .stations button.playing { border-color: var(--accent); color: var(--accent); }
+  .netlist { display: grid; gap: 6px; margin-bottom: 8px; }
+  .netlist button { min-height: 46px; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; }
+  .netlist button.picked { border-color: var(--accent); color: var(--accent); }
+  .netlist small { color: var(--dim); font-size: 13px; white-space: nowrap; }
   #streamState { font-size: 20px; font-weight: 700; text-align: center; }
   #streamTitle { text-align: center; color: var(--dim); min-height: 1.35em; margin-top: 4px; word-break: break-word; }
 </style>
@@ -177,6 +181,8 @@
 </section>
 <section class="card">
   <h2>Wi-Fi for streaming</h2>
+  <button id="wifiScan" style="width:100%;margin-bottom:8px">Find networks</button>
+  <div class="netlist" id="netList"></div>
   <input id="wifiSsid" class="field" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Network name (2.4 GHz)">
   <input id="wifiPass" class="field" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password">
   <button id="wifiSave" class="primary" style="width:100%">Save Wi-Fi on the radio</button>
@@ -223,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-11a';
+window.PAGE_VERSION = '2026-12-11b';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -261,6 +267,7 @@ const UUID = {
   wifi:      '8f1c000a' + BASE, // write only: "network\npassword" (1.1.0 stream test builds)
   stream:    '8f1c000b' + BASE, // read/write: "mp3 <url>" / "aac <url>" / "stop"
   streamStatus: '8f1c000c' + BASE, // read/notify: [state, RSSI int8, now-playing title...]
+  wifiScan:  '8f1c000d' + BASE, // write = scan; read/notify: [status, count, then rssi, flags, len, name...]
 };
 const WRITE_ONLY = ['wifi'], NO_NOTIFY = ['favorites', 'wifi', 'stream'];
 // Test stations (from the SSD's "WIFI Radio/URL Streams"; plain http, the radio can't do https yet)
@@ -297,7 +304,7 @@ const FREQ_MIN = 879, FREQ_MAX = 1079; // MHz x 10 (US band; the radio itself go
 const radio = { volume: null, freq: null, delay: null, status: null, hasStatus: false,
                 favorites: null, favRev: null, settings: null,
                 display: null, // {vu, signal, bars, fav, letters} from the radio (ble4)
-                stream: null, streamUrl: '' }; // {state, rssi, title} + "fmt url" (stream test builds)
+                stream: null, streamUrl: '', scan: null }; // {state, rssi, title} + "fmt url" (stream test builds)
 const listening = new WeakSet();
 let device = null, chars = {}, connected = false, syncStartedAt = 0, phoneSyncPending = false;
 const DEMO = location.hash === '#demo';
@@ -347,6 +354,7 @@ function describeDv(name, dv) {
   }
   if (name === 'favorites') return parseFavorites(dv).map((x) => x.label).join(', ') || 'none saved';
   if (name === 'stream') return textOf(dv) || 'not streaming';
+  if (name === 'wifiScan') { const r = parseScan(dv); return `${['no scan yet', 'scanning', 'done', 'FAILED'][r.status] || r.status}, ${r.nets.length} networks`; }
   if (name === 'streamStatus') { const t = parseStreamStatus(dv); return `${STREAM_STATE[t.state] || 'state ' + t.state}${t.rssi ? ', ' + t.rssi + ' dBm' : ''}${t.title ? ', ' + t.title : ''}`; }
   if (name === 'display') { const d = parseDisplay(dv); return `VU ${d.vu}, signal ${d.signal}, bars ${d.bars}${d.fav ? ', favorite' : ''}${d.letters ? ', ' + d.letters : ''}`; }
   if (name === 'settings') {
@@ -360,6 +368,16 @@ function parseStreamStatus(dv) {
   const b = bytesOf(dv);
   return { state: b[0] || 0, rssi: b.length > 1 ? (b[1] > 127 ? b[1] - 256 : b[1]) : 0,
            title: b.length > 2 ? new TextDecoder().decode(new Uint8Array(b.slice(2))) : '' };
+}
+function parseScan(dv) {
+  const b = bytesOf(dv), nets = [];
+  for (let o = 2; o + 3 <= b.length;) {
+    const len = b[o + 2];
+    if (o + 3 + len > b.length) break; // cut short (a notification) - the full list is read separately
+    nets.push({ rssi: b[o] > 127 ? b[o] - 256 : b[o], locked: !!(b[o + 1] & 1), name: new TextDecoder().decode(new Uint8Array(b.slice(o + 3, o + 3 + len))) });
+    o += 3 + len;
+  }
+  return { status: b[0] || 0, count: b[1] || 0, nets };
 }
 function parseDisplay(dv) {
   const b = bytesOf(dv);
@@ -439,6 +457,11 @@ function onValue(name, dv) {
   if (!dv || dv.byteLength === 0) return;
   if (name === 'favorites') { radio.favorites = parseFavorites(dv); render(); return; }
   if (name === 'display') { radio.display = parseDisplay(dv); return; } // the screen loop redraws
+  if (name === 'wifiScan') {
+    const r = parseScan(dv);
+    if (r.status === 2 && r.nets.length < r.count && chars.wifiScan && connected) { readChar('wifiScan'); return; } // notification cut short: read it all
+    radio.scan = r; render(); return;
+  }
   if (name === 'streamStatus') {
     radio.stream = parseStreamStatus(dv);
     if (chars.stream && connected) readChar('stream'); // the address only changes with the state
@@ -515,7 +538,11 @@ async function connect(reuse) {
     }
     try { for (const name of ['wifi', 'stream', 'streamStatus']) chars[name] = await svc.getCharacteristic(UUID[name]); }
     catch (e) { delete chars.wifi; delete chars.stream; delete chars.streamStatus; log('INFO', 'no streaming characteristics (not a stream test build)'); }
-    radio.favorites = null; radio.favRev = null; radio.settings = null; radio.display = null; radio.stream = null; radio.streamUrl = '';
+    if (chars.streamStatus) {
+      try { chars.wifiScan = await svc.getCharacteristic(UUID.wifiScan); }
+      catch (e) { log('INFO', 'no Wi-Fi scan characteristic (stream build older than 2026-12-11b)'); }
+    }
+    radio.favorites = null; radio.favRev = null; radio.settings = null; radio.display = null; radio.stream = null; radio.streamUrl = ''; radio.scan = null;
     connected = true;
     gattQueue = Promise.resolve();
     for (const name of Object.keys(chars)) await readChar(name);
@@ -600,6 +627,47 @@ $('wifiSave').onclick = () => {
   writeText('wifi', ssid + '\n' + pass, `network "${ssid}", password ${pass ? '(hidden)' : '(none)'}`)
     .then(() => { $('wifiPass').value = ''; toast('Wi-Fi saved on the radio.'); });
 };
+$('wifiScan').onclick = () => {
+  if (!chars.wifiScan) return;
+  radio.scan = { status: 1, count: 0, nets: [] }; render();
+  log('WRITE', 'wifiScan start');
+  enqueue('write wifiScan', () => {
+    const buf = new Uint8Array([1]).buffer, c = chars.wifiScan;
+    return c.writeValueWithResponse ? c.writeValueWithResponse(buf) : c.writeValue(buf);
+  }).catch(() => toast('Write failed — see the debug log.'));
+};
+let netKey = '';
+function renderNets(ok) {
+  const sc = radio.scan, btn = $('wifiScan');
+  btn.hidden = !chars.wifiScan && connected;
+  if (ok) btn.disabled = !chars.wifiScan || (sc && sc.status === 1);
+  btn.textContent = sc && sc.status === 1 ? 'Looking for networks…' : (sc && sc.status >= 2 ? 'Find networks again' : 'Find networks');
+  const list = $('netList'), picked = $('wifiSsid').value;
+  const key = JSON.stringify([sc, picked, ok]);
+  if (key === netKey) return;
+  netKey = key; list.innerHTML = '';
+  if (!sc || sc.status === 0 || sc.status === 1) return;
+  if (sc.status === 3 || !sc.nets.length) {
+    const d = document.createElement('div'); d.className = 'hint'; d.style.margin = '0';
+    d.textContent = sc.status === 3 ? 'The scan failed — try again.' : 'No networks found. The radio only sees 2.4 GHz Wi-Fi.';
+    list.appendChild(d); return;
+  }
+  sc.nets.forEach((n) => {
+    const b = document.createElement('button');
+    b.className = n.name === picked ? 'picked' : '';
+    b.innerHTML = '<span></span><small></small>';
+    const bars = n.rssi >= -60 ? '▂▄▆█' : n.rssi >= -70 ? '▂▄▆' : n.rssi >= -80 ? '▂▄' : '▂';
+    b.firstChild.textContent = (n.locked ? '🔒 ' : '') + n.name;
+    b.lastChild.textContent = bars;
+    b.disabled = !ok;
+    b.onclick = () => {
+      $('wifiSsid').value = n.name; $('wifiPass').value = '';
+      render();
+      if (n.locked) $('wifiPass').focus();
+    };
+    list.appendChild(b);
+  });
+}
 let stationKey = '';
 function renderStreams(on) {
   const has = !!chars.streamStatus;
@@ -627,6 +695,7 @@ function renderStreams(on) {
   const ok = on && has;
   document.querySelectorAll('#tab-streams button, #tab-streams input, #tab-streams select').forEach((el) => { el.disabled = !ok; });
   if (ok) $('streamStop').disabled = !t || t.state === 0;
+  renderNets(ok);
 }
 
 function syncing() { return radio.hasStatus ? !!(radio.status & ST.SETTING) : syncStartedAt > 0; }
@@ -850,7 +919,7 @@ if (DEMO) {
   const sim = {
     volume: 6, freq: 937, delay: 0, command: 0, status: 0, favRev: 1, holdStart: 0,
     settings: [1, 1, 0, 20, 255, 0, 0], // an M radio: no RDS
-    wifiSaved: false, streamText: '', sState: 0, sTimers: [],
+    wifiSaved: false, streamText: '', sState: 0, sTimers: [], scanBytes: [0, 0],
     display() {
       const fav = favs.find((f) => f[0] === this.freq);
       const t = Date.now() / 1000, vu = Math.max(0, Math.min(100, 55 + 22 * Math.sin(t * 2.1) + 12 * Math.sin(t * 5.3)));
@@ -862,6 +931,7 @@ if (DEMO) {
       if (n === 'status') return new Uint8Array([this.status, this.favRev]);
       if (n === 'settings') return new Uint8Array(this.settings);
       if (n === 'display') return this.display();
+      if (n === 'wifiScan') return new Uint8Array(this.scanBytes);
       if (n === 'stream') return new TextEncoder().encode(this.sState ? this.streamText : '');
       if (n === 'streamStatus') return new Uint8Array([this.sState, this.sState >= 4 ? 256 - 58 : 0, ...new TextEncoder().encode(this.sState === 6 ? 'Demo Artist - Demo Song' : '')]);
       const sorted = favs.slice().sort((a, b) => a[0] - b[0]);
@@ -874,6 +944,16 @@ if (DEMO) {
       const v = b.length >= 2 ? b[0] | (b[1] << 8) : b[0];
       const text = new TextDecoder().decode(b);
       if (name === 'wifi') { this.wifiSaved = text.includes('\n'); return; }
+      if (name === 'wifiScan') {
+        this.scanBytes = [1, 0]; fake.wifiScan.push();
+        setTimeout(() => {
+          const nets = [[-41, 1, 'BenchNet'], [-58, 1, 'Shop Wi-Fi'], [-67, 0, 'Guest'], [-82, 1, 'Neighbor 2.4']];
+          const out = [2, nets.length];
+          nets.forEach(([r, f, nm]) => { const e = [...new TextEncoder().encode(nm)]; out.push(r & 255, f, e.length, ...e); });
+          this.scanBytes = out; fake.wifiScan.push();
+        }, 1800);
+        return;
+      }
       if (name === 'stream') {
         this.sTimers.forEach(clearTimeout); this.sTimers = [];
         const go = (st) => { this.sState = st; fake.streamStatus.push(); };
@@ -904,7 +984,7 @@ if (DEMO) {
     },
   };
   const fake = {};
-  for (const n of ['volume', 'freq', 'delay', 'command', 'status', 'favorites', 'settings', 'display', 'wifi', 'stream', 'streamStatus']) fake[n] = new FakeChar(n, sim);
+  for (const n of ['volume', 'freq', 'delay', 'command', 'status', 'favorites', 'settings', 'display', 'wifi', 'stream', 'streamStatus', 'wifiScan']) fake[n] = new FakeChar(n, sim);
   setInterval(() => fake.display.push(), 50);
   window.demoAddFavorite = (f, l) => { favs.push([f, l || '']); sim.favRev++; fake.status.push(); };
   device = { name: 'Demo radio' };
