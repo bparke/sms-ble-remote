@@ -174,7 +174,7 @@
 </section>
 <section class="card">
   <h2>Other stream address</h2>
-  <input id="customUrl" class="field" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http://…">
+  <input id="customUrl" class="field" type="url" enterkeyhint="go" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http://…">
   <div class="grid2"><select id="customFmt" aria-label="Format"><option value="aac">AAC</option><option value="mp3">MP3</option></select>
     <button id="customPlay" class="primary">Play</button></div>
   <div class="hint">http:// only for now — the radio can't play https:// yet.</div>
@@ -183,8 +183,8 @@
   <h2>Wi-Fi for streaming</h2>
   <button id="wifiScan" style="width:100%;margin-bottom:8px">Find networks</button>
   <div class="netlist" id="netList"></div>
-  <input id="wifiSsid" class="field" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Network name (2.4 GHz)">
-  <input id="wifiPass" class="field" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password">
+  <input id="wifiSsid" class="field" type="text" enterkeyhint="next" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Network name (2.4 GHz)">
+  <input id="wifiPass" class="field" type="password" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password">
   <button id="wifiSave" class="primary" style="width:100%">Save Wi-Fi on the radio</button>
   <div class="hint">Saved on the radio, and can't be read back. Test build: it isn't encrypted over Bluetooth, so use this on the bench only.</div>
 </section>
@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-11b';
+window.PAGE_VERSION = '2026-12-11c';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -636,6 +636,14 @@ $('wifiScan').onclick = () => {
     return c.writeValueWithResponse ? c.writeValueWithResponse(buf) : c.writeValue(buf);
   }).catch(() => toast('Write failed — see the debug log.'));
 };
+// The keyboard's Go/Return key does the obvious thing (the on-screen buttons can sit under the keyboard).
+$('wifiSsid').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('wifiPass').focus(); } });
+$('wifiPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); $('wifiSave').click(); } });
+$('customUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); $('customPlay').click(); } });
+// When the keyboard opens, keep the field and the button under it in view.
+['wifiSsid', 'wifiPass', 'customUrl'].forEach((id) => $(id).addEventListener('focus', (e) => {
+  setTimeout(() => e.target.closest('.card').scrollIntoView({ block: 'end', behavior: 'smooth' }), 350);
+}));
 let netKey = '';
 function renderNets(ok) {
   const sc = radio.scan, btn = $('wifiScan');
