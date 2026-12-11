@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-11g';
+window.PAGE_VERSION = '2026-12-11h';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -288,6 +288,9 @@ const STATIONS = [
   { name: 'ESPN 101.7 The Team', note: 'Sports, Albuquerque · https', fmt: 'aac', url: 'https://ice8.securenetsystems.net/KQTM', freq: '101.7', call: 'KQTM', desc: 'ESPN 101.7 The Team, Albuquerque' },
   { name: 'Cleveland Browns Radio', note: 'Browns network · https', fmt: 'mp3', url: 'https://cbfc.streamguys1.com/cbdaily.mp3', freq: '', call: 'BROWNS', desc: 'Cleveland Browns Radio' },
   { name: 'Seattle Sports 710', note: 'KIRO AM, Seattle · https', fmt: 'aac', url: 'https://bonneville.cdnstream1.com/2642_48.aac', freq: '', call: 'KIRO', desc: 'Seattle Sports 710 AM' },
+  // Amperwave stations: need the HTTP/1.0 fix (firmware 2026-12-11, chunked-transfer crash). 2 min each, 0 dropouts.
+  { name: 'WKLH 96.5', note: 'Classic rock, Milwaukee · https', fmt: 'aac', url: 'https://live.amperwave.net/direct/saga-wklhfmaac-ibc2', freq: '96.5', call: 'WKLH', desc: 'Classic Rock 96.5, Milwaukee' },
+  { name: 'ESPN 1000', note: 'Sports, Chicago', fmt: 'mp3', url: 'http://live.amperwave.net/direct/goodkarma-wmvpammp3-ibc1', freq: '', call: 'WMVP', desc: 'ESPN 1000 Chicago' },
 ];
 const STREAM_STATE = ['Off — playing FM', 'No Wi-Fi saved', 'Joining Wi-Fi…', 'Wi-Fi failed — retrying', 'Connecting…', 'Buffering…', 'Playing', 'Stream failed — retrying'];
 // Screen art: DisplayDesigner exports of screen 3 (live) and screen 20 (delayed),
