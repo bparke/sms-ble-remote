@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-11n';
+window.PAGE_VERSION = '2026-12-11o';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -302,6 +302,8 @@ const STATIONS = [
   { name: 'Double-T 97.3', note: 'Texas Tech flagship, Lubbock', fmt: 'aac', url: 'http://kttufm.streamon.fm/stream/KTTUFM-48k.aac', freq: '97.3', call: 'KTTU', desc: 'Double-T 97.3 Lubbock, Texas Tech' },
   { name: 'KSL NewsRadio', note: 'BYU Cougars flagship, Salt Lake City', fmt: 'aac', url: 'http://bonneville.cdnstream1.com/2704_48.aac', freq: '102.7', call: 'KSL', desc: 'KSL NewsRadio Salt Lake City, BYU Cougars' },
   { name: 'NewsRadio 1120 KMOX', note: 'Cardinals flagship, St. Louis', fmt: 'aac', url: 'http://live.amperwave.net/direct/audacy-kmoxamaac-imc', freq: '', call: 'KMOX', desc: 'NewsRadio 1120 KMOX, St. Louis Cardinals' },
+  { name: 'Big Country 99.5', note: 'Tulsa Golden Hurricane football + men\'s basketball', fmt: 'aac', url: 'http://live.amperwave.net/direct/griffin-kvoofmaac-imc2', freq: '99.5', call: 'KVOO', desc: 'Big Country 99.5 Tulsa, Golden Hurricane' },
+  { name: '93.5 / 1300 The Patriot', note: 'Tulsa Golden Hurricane women\'s basketball', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc1921', freq: '93.5', call: 'KAKC', desc: '93.5 / 1300 The Patriot, Tulsa' },
   { name: 'Rock 100.5 The KATT', note: 'Oklahoma City rock', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KATTFMAAC.aac', freq: '100.5', call: 'KATT', desc: 'Rock 100.5 The KATT, Oklahoma City' },
 ];
 const STREAM_STATE = ['Off — playing FM', 'No Wi-Fi saved', 'Joining Wi-Fi…', 'Wi-Fi failed — retrying', 'Connecting…', 'Buffering…', 'Playing', 'Stream failed — retrying'];
