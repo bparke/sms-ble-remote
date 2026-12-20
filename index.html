@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-19b';
+window.PAGE_VERSION = '2026-12-19c';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -298,6 +298,7 @@ const STATIONS = [
   { name: '1300 The Zone', note: 'Texas Longhorns flagship, Austin', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc2181', freq: '98.1', call: 'KVET', desc: '1300 The Zone Austin, Texas Longhorns' },
   { name: '104.3 WQAM', note: 'Miami Hurricanes flagship', fmt: 'aac', url: 'http://live.amperwave.net/direct/audacy-wqamfmaac-imc', freq: '104.3', call: 'WQAM', desc: '104.3 WQAM Miami, Miami Hurricanes' },
   { name: 'KGNC 710 AM', note: 'Texas Tech Red Raiders affiliate, Amarillo', fmt: 'aac', url: 'http://live.amperwave.net/direct/alphacorporate-kgncamaac-ibc4', freq: '', call: 'KGNC', desc: 'KGNC 710 AM Amarillo, Texas Tech Red Raiders' },
+  { name: 'KBST 1490 / 95.7', note: 'Texas Tech affiliate (1998 list), Big Spring', fmt: 'aac', url: 'http://ice23.securenetsystems.net/KBST', freq: '', call: 'KBST', desc: 'KBST 1490 / 95.7 Big Spring, Texas Tech Red Raiders' },
   { name: 'Sports Animal', note: 'Tennessee Vols flagship, Knoxville', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/WNMLAMAAC.aac', freq: '99.1', call: 'WNML', desc: 'Sports Animal Knoxville, Tennessee Vols' },
   { name: 'Hoosier Country 105', note: 'Indiana Hoosiers flagship, Bloomington', fmt: 'mp3', url: 'http://soundmanagement.streamguys1.com/WHCC', freq: '105.1', call: 'WHCC', desc: 'Hoosier Country 105, Indiana Hoosiers' },
   { name: 'Double-T 97.3', note: 'Texas Tech flagship, Lubbock', fmt: 'aac', url: 'http://kttufm.streamon.fm/stream/KTTUFM-48k.aac', freq: '97.3', call: 'KTTU', desc: 'Double-T 97.3 Lubbock, Texas Tech' },
