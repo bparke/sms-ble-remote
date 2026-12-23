@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-23b';
+window.PAGE_VERSION = '2026-12-23c';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -280,6 +280,20 @@ const STATIONS = [
   { school: 'Tulane', name: 'Tulane · 106.7 The Ticket', note: 'New Mexico Bowl, Thu Dec 24 1:30 pm CT · New Orleans', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KKNDFMAAC.aac', freq: '106.7', call: 'KKND', desc: 'Tulane Green Wave, 106.7 The Ticket New Orleans' },
   { school: 'San Diego State', name: 'San Diego State · San Diego Sports 760', note: 'Hawai\'i Bowl, Thu Dec 24 6 pm CT · San Diego', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc8528', freq: '', call: 'KGB', desc: 'San Diego State Aztecs, San Diego Sports 760' },
   { school: 'UNLV', name: 'UNLV · ESPN Las Vegas 1100 / 100.9', note: 'Hawai\'i Bowl, Thu Dec 24 6 pm CT · Las Vegas', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KWWNAMAAC.aac', freq: '100.9', call: 'KWWN', desc: 'UNLV Rebels, ESPN Las Vegas 1100 / 100.9' },
+  { school: 'Virginia', name: 'Virginia · WINA 98.9 / 1070', note: 'Pinstripe Bowl, Sat Dec 26 11 am CT · Charlottesville', fmt: 'aac', url: 'http://live.amperwave.net/direct/saga-winaamaac-ibc1', freq: '98.9', call: 'WINA', desc: 'Virginia Cavaliers, WINA Charlottesville' },
+  { school: 'Northwestern', name: 'Northwestern · WGN 720', note: 'Pinstripe Bowl, Sat Dec 26 11 am CT · Chicago', fmt: 'aac', url: 'http://live.amperwave.net/direct/wgnam-wgnamaac-ibc2', freq: '', call: 'WGN', desc: 'Northwestern Wildcats, WGN 720 Chicago' },
+  { school: 'James Madison', name: 'James Madison · WSVA 550 / 92.1', note: 'Fenway Bowl, Sat Dec 26 1 pm CT · Harrisonburg', fmt: 'aac', url: 'http://live.amperwave.net/direct/saga-wsvaamaac-ibc2', freq: '92.1', call: 'WSVA', desc: 'James Madison Dukes, WSVA Harrisonburg' },
+  { school: 'Pittsburgh', name: 'Pittsburgh · 93.7 The Fan', note: 'Fenway Bowl, Sat Dec 26 1 pm CT · Pittsburgh', fmt: 'aac', url: 'http://live.amperwave.net/direct/audacy-kdkafmaac-imc', freq: '93.7', call: 'KDKA', desc: 'Pitt Panthers, 93.7 The Fan Pittsburgh' },
+  { school: 'Illinois', name: 'Illinois · WDWS 1400 / 93.9', note: 'Duke\'s Mayo Bowl, Sat Dec 26 2:30 pm CT · Champaign', fmt: 'aac', url: 'http://ice25.securenetsystems.net/WDWS', freq: '93.9', call: 'WDWS', desc: 'Illinois Fighting Illini, WDWS Champaign' },
+  { school: 'Illinois', name: 'Illinois · Fox Sports 1230 (backup)', note: 'Duke\'s Mayo Bowl, Sat Dec 26 2:30 pm CT · Quad Cities · https', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc5261', freq: '', call: 'WFXN', desc: 'Illinois Fighting Illini, Fox Sports 1230' },
+  { school: 'North Carolina', name: 'North Carolina · 97.9 The Hill', note: 'Duke\'s Mayo Bowl, Sat Dec 26 2:30 pm CT · Chapel Hill', fmt: 'aac', url: 'http://wchl.streamon.fm/wchl-24k.aac', freq: '97.9', call: 'WCHL', desc: 'North Carolina Tar Heels, 97.9 The Hill' },
+  { school: 'North Carolina', name: 'North Carolina · WPTF 680 / 98.5 (backup)', note: 'Duke\'s Mayo Bowl, Sat Dec 26 2:30 pm CT · Raleigh', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/WPTFAMAAC.aac', freq: '98.5', call: 'WPTF', desc: 'North Carolina Tar Heels, WPTF Raleigh' },
+  { school: 'Marshall', name: 'Marshall · 93.7 The Dawg', note: '68 Ventures Bowl, Sat Dec 26 4:30 pm CT · Huntington', fmt: 'aac', url: 'http://ice23.securenetsystems.net/WDGG', freq: '93.7', call: 'WDGG', desc: 'Marshall Thundering Herd, 93.7 The Dawg' },
+  { school: 'Marshall', name: 'Marshall · WRVC 94.1 / 930 (backup)', note: '68 Ventures Bowl, Sat Dec 26 4:30 pm CT · Huntington', fmt: 'aac', url: 'http://ice23.securenetsystems.net/WRVC', freq: '94.1', call: 'WRVC', desc: 'Marshall Thundering Herd, WRVC Huntington' },
+  { school: 'Central Michigan', name: 'Central Michigan · WUPS 98.5', note: '68 Ventures Bowl, Sat Dec 26 4:30 pm CT · Mount Pleasant', fmt: 'aac', url: 'http://live.amperwave.net/direct/northernstarbroadcasting-wupsfmaac-ibc2', freq: '98.5', call: 'WUPS', desc: 'Central Michigan Chippewas, WUPS 98.5' },
+  { school: 'Central Michigan', name: 'Central Michigan · WTKG 1230 (backup)', note: '68 Ventures Bowl, Sat Dec 26 4:30 pm CT · Grand Rapids', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc1177', freq: '', call: 'WTKG', desc: 'Central Michigan Chippewas, WTKG 1230' },
+  { school: 'Minnesota', name: 'Minnesota · KOOL 108', note: 'Cactus Bowl, Sat Dec 26 6:30 pm CT · Minneapolis · https', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc1217', freq: '107.9', call: 'KQQL', desc: 'Minnesota Golden Gophers, KOOL 108' },
+  { school: 'UCF', name: 'UCF · 96.9 The Game', note: 'Cactus Bowl, Sat Dec 26 6:30 pm CT · Orlando', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc601', freq: '96.9', call: 'WYGM', desc: 'UCF Knights, 96.9 The Game Orlando' },
   { school: 'Oklahoma State', name: 'Oklahoma State · KSPI 93.7 FM', note: 'Hits, OSU sports', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KSPIFM', freq: '93.7', call: 'KSPI', desc: 'Hit Music, OSU Sports' },
   { name: 'Pete 94.3', note: 'KSPI AM', fmt: 'aac', url: 'http://ice42.securenetsystems.net/KSPI', freq: '94.3', call: 'KSPI', desc: 'Pete 94.3, KSPI AM' },
   { name: 'KGFY 105.5', note: 'Cowboy Country', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KGFY', freq: '105.5', call: 'KGFY', desc: 'Cowboy Country' },
