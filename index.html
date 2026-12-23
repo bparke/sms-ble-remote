@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-19c';
+window.PAGE_VERSION = '2026-12-23b';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -273,7 +273,14 @@ const WRITE_ONLY = ['wifi'], NO_NOTIFY = ['favorites', 'wifi', 'stream'];
 // Test stations (from the SSD's "WIFI Radio/URL Streams"). http, or https with the server's certificate checked.
 // freq / call / desc go to the radio's screen with the stream (frequency, "KVRO • WIFI", scrolling text).
 const STATIONS = [
-  { name: 'KSPI 93.7 FM', note: 'Hits, OSU sports', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KSPIFM', freq: '93.7', call: 'KSPI', desc: 'Hit Music, OSU Sports' },
+  // Bowl games in kickoff order, team name first (2026-12-23). Played 40 s from the Mac over http; NOT yet on the radio.
+  // Whether each stream carries the game itself is what Bill is testing at kickoff.
+  { school: 'Wyoming', name: 'Wyoming · KOVE 1330 / 107.7', note: 'New Mexico Bowl, Thu Dec 24 1:30 pm CT · Lander', fmt: 'aac', url: 'http://ice23.securenetsystems.net/KOVE', freq: '107.7', call: 'KOVE', desc: 'Wyoming Cowboys, KOVE 1330 / 107.7 Lander' },
+  { school: 'Wyoming', name: 'Wyoming · KFBC 1240 (backup)', note: 'New Mexico Bowl, Thu Dec 24 1:30 pm CT · Cheyenne', fmt: 'aac', url: 'http://ice3.securenetsystems.net/KFBC', freq: '', call: 'KFBC', desc: 'Wyoming Cowboys, KFBC 1240 AM Cheyenne' },
+  { school: 'Tulane', name: 'Tulane · 106.7 The Ticket', note: 'New Mexico Bowl, Thu Dec 24 1:30 pm CT · New Orleans', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KKNDFMAAC.aac', freq: '106.7', call: 'KKND', desc: 'Tulane Green Wave, 106.7 The Ticket New Orleans' },
+  { school: 'San Diego State', name: 'San Diego State · San Diego Sports 760', note: 'Hawai\'i Bowl, Thu Dec 24 6 pm CT · San Diego', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc8528', freq: '', call: 'KGB', desc: 'San Diego State Aztecs, San Diego Sports 760' },
+  { school: 'UNLV', name: 'UNLV · ESPN Las Vegas 1100 / 100.9', note: 'Hawai\'i Bowl, Thu Dec 24 6 pm CT · Las Vegas', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KWWNAMAAC.aac', freq: '100.9', call: 'KWWN', desc: 'UNLV Rebels, ESPN Las Vegas 1100 / 100.9' },
+  { school: 'Oklahoma State', name: 'Oklahoma State · KSPI 93.7 FM', note: 'Hits, OSU sports', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KSPIFM', freq: '93.7', call: 'KSPI', desc: 'Hit Music, OSU Sports' },
   { name: 'Pete 94.3', note: 'KSPI AM', fmt: 'aac', url: 'http://ice42.securenetsystems.net/KSPI', freq: '94.3', call: 'KSPI', desc: 'Pete 94.3, KSPI AM' },
   { name: 'KGFY 105.5', note: 'Cowboy Country', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KGFY', freq: '105.5', call: 'KGFY', desc: 'Cowboy Country' },
   { name: 'KVRO 101.1', note: 'Classic Hits', fmt: 'aac', url: 'http://ice24.securenetsystems.net/KVRO', freq: '101.1', call: 'KVRO', desc: 'Classic Hits, Stillwater Pioneers' },
@@ -291,34 +298,30 @@ const STATIONS = [
   // Amperwave stations: need the HTTP/1.0 fix (firmware 2026-12-11, chunked-transfer crash). 2 min each, 0 dropouts.
   { name: 'WKLH 96.5', note: 'Classic rock, Milwaukee · https', fmt: 'aac', url: 'http://live.amperwave.net/direct/saga-wklhfmaac-ibc2', freq: '96.5', call: 'WKLH', desc: 'Classic Rock 96.5, Milwaukee' },
   { name: 'ESPN 1000', note: 'Sports, Chicago', fmt: 'mp3', url: 'http://live.amperwave.net/direct/goodkarma-wmvpammp3-ibc1', freq: '', call: 'WMVP', desc: 'ESPN 1000 Chicago' },
-  { name: '95.5 WSB', note: 'Georgia Bulldogs flagship, Atlanta', fmt: 'aac', url: 'http://ad-oom-cmg.streamguys1.com/atl750/atl750-sgplayer-aac', freq: '95.5', call: 'WSB', desc: '95.5 WSB Atlanta, Georgia Bulldogs' },
-  { name: 'ESPN 700', note: 'Utah Utes flagship, Salt Lake City', fmt: 'aac', url: 'http://kallam.streamon.fm/stream/KALLAM-48k.aac', freq: '92.1', call: 'KALL', desc: 'ESPN 700 Salt Lake City, Utah Utes' },
-  { name: 'WSBT 960', note: 'Notre Dame flagship, South Bend', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/WSBTAMAAC.aac', freq: '', call: 'WSBT', desc: 'WSBT 960 South Bend, Notre Dame' },
-  { name: 'WBRF 98.1', note: 'Wake Forest flagship, Galax VA', fmt: 'aac', url: 'http://live.amperwave.net/direct/blueridgeradio-wbrffmaac-ibc4', freq: '98.1', call: 'WBRF', desc: 'Classic Country 98.1, Wake Forest' },
-  { name: '1300 The Zone', note: 'Texas Longhorns flagship, Austin', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc2181', freq: '98.1', call: 'KVET', desc: '1300 The Zone Austin, Texas Longhorns' },
-  { name: '104.3 WQAM', note: 'Miami Hurricanes flagship', fmt: 'aac', url: 'http://live.amperwave.net/direct/audacy-wqamfmaac-imc', freq: '104.3', call: 'WQAM', desc: '104.3 WQAM Miami, Miami Hurricanes' },
-  { name: 'KGNC 710 AM', note: 'Texas Tech Red Raiders affiliate, Amarillo', fmt: 'aac', url: 'http://live.amperwave.net/direct/alphacorporate-kgncamaac-ibc4', freq: '', call: 'KGNC', desc: 'KGNC 710 AM Amarillo, Texas Tech Red Raiders' },
-  { name: 'KBST 1490 / 95.7', note: 'Texas Tech affiliate (1998 list), Big Spring', fmt: 'aac', url: 'http://ice23.securenetsystems.net/KBST', freq: '', call: 'KBST', desc: 'KBST 1490 / 95.7 Big Spring, Texas Tech Red Raiders' },
-  { name: 'Sports Animal', note: 'Tennessee Vols flagship, Knoxville', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/WNMLAMAAC.aac', freq: '99.1', call: 'WNML', desc: 'Sports Animal Knoxville, Tennessee Vols' },
-  { name: 'Hoosier Country 105', note: 'Indiana Hoosiers flagship, Bloomington', fmt: 'mp3', url: 'http://soundmanagement.streamguys1.com/WHCC', freq: '105.1', call: 'WHCC', desc: 'Hoosier Country 105, Indiana Hoosiers' },
-  { name: 'Double-T 97.3', note: 'Texas Tech flagship, Lubbock', fmt: 'aac', url: 'http://kttufm.streamon.fm/stream/KTTUFM-48k.aac', freq: '97.3', call: 'KTTU', desc: 'Double-T 97.3 Lubbock, Texas Tech' },
-  { name: 'KSL NewsRadio', note: 'BYU Cougars flagship, Salt Lake City', fmt: 'aac', url: 'http://bonneville.cdnstream1.com/2704_48.aac', freq: '102.7', call: 'KSL', desc: 'KSL NewsRadio Salt Lake City, BYU Cougars' },
+  { school: 'Georgia', name: 'Georgia · 95.5 WSB', note: 'Georgia Bulldogs flagship, Atlanta', fmt: 'aac', url: 'http://ad-oom-cmg.streamguys1.com/atl750/atl750-sgplayer-aac', freq: '95.5', call: 'WSB', desc: '95.5 WSB Atlanta, Georgia Bulldogs' },
+  { school: 'Utah', name: 'Utah · ESPN 700', note: 'Utah Utes flagship, Salt Lake City', fmt: 'aac', url: 'http://kallam.streamon.fm/stream/KALLAM-48k.aac', freq: '92.1', call: 'KALL', desc: 'ESPN 700 Salt Lake City, Utah Utes' },
+  { school: 'Notre Dame', name: 'Notre Dame · WSBT 960', note: 'Notre Dame flagship, South Bend', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/WSBTAMAAC.aac', freq: '', call: 'WSBT', desc: 'WSBT 960 South Bend, Notre Dame' },
+  { school: 'Wake Forest', name: 'Wake Forest · WBRF 98.1', note: 'Wake Forest flagship, Galax VA', fmt: 'aac', url: 'http://live.amperwave.net/direct/blueridgeradio-wbrffmaac-ibc4', freq: '98.1', call: 'WBRF', desc: 'Classic Country 98.1, Wake Forest' },
+  { school: 'Texas', name: 'Texas · 1300 The Zone', note: 'Texas Longhorns flagship, Austin', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc2181', freq: '98.1', call: 'KVET', desc: '1300 The Zone Austin, Texas Longhorns' },
+  { school: 'Miami', name: 'Miami · 104.3 WQAM', note: 'Miami Hurricanes flagship', fmt: 'aac', url: 'http://live.amperwave.net/direct/audacy-wqamfmaac-imc', freq: '104.3', call: 'WQAM', desc: '104.3 WQAM Miami, Miami Hurricanes' },
+  { school: 'Texas Tech', name: 'Texas Tech · KGNC 710 AM', note: 'Texas Tech Red Raiders affiliate, Amarillo', fmt: 'aac', url: 'http://live.amperwave.net/direct/alphacorporate-kgncamaac-ibc4', freq: '', call: 'KGNC', desc: 'KGNC 710 AM Amarillo, Texas Tech Red Raiders' },
+  { school: 'Texas Tech', name: 'Texas Tech · KBST 1490 / 95.7', note: 'Texas Tech affiliate (1998 list), Big Spring', fmt: 'aac', url: 'http://ice23.securenetsystems.net/KBST', freq: '', call: 'KBST', desc: 'KBST 1490 / 95.7 Big Spring, Texas Tech Red Raiders' },
+  { school: 'Tennessee', name: 'Tennessee · Sports Animal', note: 'Tennessee Vols flagship, Knoxville', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/WNMLAMAAC.aac', freq: '99.1', call: 'WNML', desc: 'Sports Animal Knoxville, Tennessee Vols' },
+  { school: 'Indiana', name: 'Indiana · Hoosier Country 105', note: 'Indiana Hoosiers flagship, Bloomington', fmt: 'mp3', url: 'http://soundmanagement.streamguys1.com/WHCC', freq: '105.1', call: 'WHCC', desc: 'Hoosier Country 105, Indiana Hoosiers' },
+  { school: 'Texas Tech', name: 'Texas Tech · Double-T 97.3', note: 'Texas Tech flagship, Lubbock', fmt: 'aac', url: 'http://kttufm.streamon.fm/stream/KTTUFM-48k.aac', freq: '97.3', call: 'KTTU', desc: 'Double-T 97.3 Lubbock, Texas Tech' },
+  { school: 'BYU', name: 'BYU · KSL NewsRadio', note: 'BYU Cougars flagship, Salt Lake City', fmt: 'aac', url: 'http://bonneville.cdnstream1.com/2704_48.aac', freq: '102.7', call: 'KSL', desc: 'KSL NewsRadio Salt Lake City, BYU Cougars' },
   { name: 'NewsRadio 1120 KMOX', note: 'Cardinals flagship, St. Louis', fmt: 'aac', url: 'http://live.amperwave.net/direct/audacy-kmoxamaac-imc', freq: '', call: 'KMOX', desc: 'NewsRadio 1120 KMOX, St. Louis Cardinals' },
   { name: 'WGR 550 SportsRadio', note: 'Buffalo Bills flagship', fmt: 'mp3', url: 'http://live.amperwave.net/direct/audacy-wgrammp3-imc', freq: '', call: 'WGR', desc: 'WGR 550 SportsRadio Buffalo, Bills' },
   // Packers flagship (iHeart). Unlike other iHeart stations, its http address forwards to an https ':alt' feed (2026-12-12)
   { name: '95.7 BIG FM', note: 'Green Bay Packers flagship, Milwaukee · https', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc2689', freq: '95.7', call: 'WRIT', desc: '95.7 BIG FM Milwaukee, Green Bay Packers' },
   // College Football Playoff, 2026-12-19: each team's flagship. Played 20 s from the Mac (http, 0 errors);
   // NOT yet played on the radio. A station's stream may not carry the game itself (rights) - check at kickoff.
-  { name: 'NewsRadio 1040 WHO', note: 'Iowa Hawkeyes flagship, Des Moines · https', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc925', freq: '', call: 'WHO', desc: 'NewsRadio 1040 WHO Des Moines, Iowa Hawkeyes' },
-  { name: 'NewsRadio 600 WMT', note: 'Iowa Hawkeyes flagship, Cedar Rapids', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc917', freq: '', call: 'WMT', desc: 'NewsRadio 600 WMT Cedar Rapids, Iowa Hawkeyes' },
-  { name: 'Sports Animal 990 WNML', note: 'Tennessee Vols flagship (Vol Network), Knoxville', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/WNMLAMAAC.aac', freq: '99.1', call: 'WNML', desc: 'Sports Animal WNML Knoxville, Tennessee Vols' },
-  { name: 'WIVK 107.7', note: 'Tennessee Vols games, Knoxville', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/WIVKFMAAC.aac', freq: '107.7', call: 'WIVK', desc: 'WIVK 107.7 Knoxville, Tennessee Vols' },
-  { name: 'KBOI 670 / 93.1', note: 'Boise State Broncos flagship', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KBOIAMAAC.aac', freq: '93.1', call: 'KBOI', desc: 'KBOI 670 / 93.1 Boise, Boise State Broncos' },
-  { name: '1300 The Zone', note: 'Texas Longhorns flagship, Austin', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc2181', freq: '', call: 'KVET', desc: '1300 The Zone Austin, Texas Longhorns' },
-  { name: 'Double T 97.3', note: 'Texas Tech Red Raiders flagship, Lubbock', fmt: 'aac', url: 'http://kttufm.streamon.fm/stream/KTTUFM-48k.aac', freq: '97.3', call: 'KTTU', desc: 'Double T 97.3 Lubbock, Texas Tech Red Raiders' },
-  { name: '104.3 WQAM', note: 'Miami Hurricanes flagship', fmt: 'aac', url: 'http://live.amperwave.net/direct/audacy-wqamfmaac-imc', freq: '104.3', call: 'WQAM', desc: '104.3 WQAM Miami, Hurricanes' },
-  { name: 'Big Country 99.5', note: 'Tulsa Golden Hurricane football + men\'s basketball', fmt: 'aac', url: 'http://live.amperwave.net/direct/griffin-kvoofmaac-imc2', freq: '99.5', call: 'KVOO', desc: 'Big Country 99.5 Tulsa, Golden Hurricane' },
-  { name: '93.5 / 1300 The Patriot', note: 'Tulsa Golden Hurricane women\'s basketball', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc1921', freq: '93.5', call: 'KAKC', desc: '93.5 / 1300 The Patriot, Tulsa' },
+  { school: 'Iowa', name: 'Iowa · NewsRadio 1040 WHO', note: 'Iowa Hawkeyes flagship, Des Moines · https', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc925', freq: '', call: 'WHO', desc: 'NewsRadio 1040 WHO Des Moines, Iowa Hawkeyes' },
+  { school: 'Iowa', name: 'Iowa · NewsRadio 600 WMT', note: 'Iowa Hawkeyes flagship, Cedar Rapids', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc917', freq: '', call: 'WMT', desc: 'NewsRadio 600 WMT Cedar Rapids, Iowa Hawkeyes' },
+  { school: 'Tennessee', name: 'Tennessee · WIVK 107.7', note: 'Tennessee Vols games, Knoxville', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/WIVKFMAAC.aac', freq: '107.7', call: 'WIVK', desc: 'WIVK 107.7 Knoxville, Tennessee Vols' },
+  { school: 'Boise State', name: 'Boise State · KBOI 670 / 93.1', note: 'Boise State Broncos flagship', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KBOIAMAAC.aac', freq: '93.1', call: 'KBOI', desc: 'KBOI 670 / 93.1 Boise, Boise State Broncos' },
+  { school: 'Tulsa', name: 'Tulsa · Big Country 99.5', note: 'Tulsa Golden Hurricane football + men\'s basketball', fmt: 'aac', url: 'http://live.amperwave.net/direct/griffin-kvoofmaac-imc2', freq: '99.5', call: 'KVOO', desc: 'Big Country 99.5 Tulsa, Golden Hurricane' },
+  { school: 'Tulsa', name: 'Tulsa · 93.5 / 1300 The Patriot', note: 'Tulsa Golden Hurricane women\'s basketball', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc1921', freq: '93.5', call: 'KAKC', desc: '93.5 / 1300 The Patriot, Tulsa' },
   { name: 'Rock 100.5 The KATT', note: 'Oklahoma City rock', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KATTFMAAC.aac', freq: '100.5', call: 'KATT', desc: 'Rock 100.5 The KATT, Oklahoma City' },
 ];
 const STREAM_STATE = ['Off — playing FM', 'No Wi-Fi saved', 'Joining Wi-Fi…', 'Wi-Fi failed — retrying', 'Connecting…', 'Buffering…', 'Playing', 'Stream failed — retrying'];
@@ -730,7 +733,16 @@ function renderStreams(on) {
   const key = playing + '|' + STATIONS.length;
   if (key !== stationKey) {
     stationKey = key; list.innerHTML = '';
-    STATIONS.forEach((st) => {
+    // Schools first, A to Z (a school's stations keep the order they are listed in), then everything else.
+    const schools = STATIONS.filter((x) => x.school).sort((x, y) => x.school.localeCompare(y.school));
+    const others = STATIONS.filter((x) => !x.school);
+    [...schools, ...others].forEach((st, i) => {
+      if (i === 0 || i === schools.length) {
+        const h = document.createElement('h3');
+        h.textContent = i === 0 ? 'Schools, A to Z' : 'Other stations';
+        h.style.cssText = 'margin:12px 0 4px;font-size:14px;grid-column:1/-1';
+        list.appendChild(h);
+      }
       const b = document.createElement('button');
       const isOn = playing === `${st.fmt} ${st.url}`;
       b.className = isOn ? 'playing' : '';
