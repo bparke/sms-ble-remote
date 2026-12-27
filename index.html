@@ -229,7 +229,7 @@
 
 <script>
 // Catches errors (including ones that stop the main script loading) and shows them.
-window.PAGE_VERSION = '2026-12-26a';
+window.PAGE_VERSION = '2026-12-27a';
 window.addEventListener('error', function (e) {
   var l = document.getElementById('log'), t = document.getElementById('toast');
   // "Script error." with no line = a script from another origin (e.g. the browser's own
@@ -337,6 +337,13 @@ const STATIONS = [
   { school: 'Tulsa', name: 'Tulsa · Big Country 99.5', note: 'Tulsa Golden Hurricane football + men\'s basketball', fmt: 'aac', url: 'http://live.amperwave.net/direct/griffin-kvoofmaac-imc2', freq: '99.5', call: 'KVOO', desc: 'Big Country 99.5 Tulsa, Golden Hurricane' },
   { school: 'Tulsa', name: 'Tulsa · 93.5 / 1300 The Patriot', note: 'Tulsa Golden Hurricane women\'s basketball', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc1921', freq: '93.5', call: 'KAKC', desc: '93.5 / 1300 The Patriot, Tulsa' },
   { name: 'Rock 100.5 The KATT', note: 'Oklahoma City rock', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KATTFMAAC.aac', freq: '100.5', call: 'KATT', desc: 'Rock 100.5 The KATT, Oklahoma City' },
+  { school: 'Atlanta Falcons', name: 'Atlanta Falcons · 92.9 The Game', note: 'NFL flagship · vs Buccaneers, Sun Dec 27 noon CT', fmt: 'aac', url: 'http://live.amperwave.net/direct/audacy-wzgcfmaac-imc', freq: '92.9', call: 'WZGC', desc: 'Atlanta Falcons, 92.9 The Game' },
+  { school: 'Dallas Cowboys', name: 'Dallas Cowboys · 105.3 The Fan', note: 'NFL flagship · vs Jaguars, Sun Dec 27 7:20 pm CT', fmt: 'aac', url: 'http://live.amperwave.net/direct/audacy-krldfmaac-imc', freq: '105.3', call: 'KRLD', desc: 'Dallas Cowboys, 105.3 The Fan' },
+  { school: 'Jacksonville Jaguars', name: 'Jacksonville Jaguars · 1010XL', note: 'NFL flagship · at Cowboys, Sun Dec 27 7:20 pm CT', fmt: 'aac', url: 'http://ice23.securenetsystems.net/WJXL', freq: '92.5', call: 'WJXL', desc: 'Jacksonville Jaguars, 1010XL / 92.5' },
+  { school: 'Kansas City Chiefs', name: 'Kansas City Chiefs · 96.5 The Fan', note: 'NFL flagship · vs 49ers, Sun Dec 27 3:25 pm CT', fmt: 'aac', url: 'http://live.amperwave.net/direct/audacy-kfnzfmaac-imc', freq: '96.5', call: 'KFNZ', desc: 'Kansas City Chiefs, 96.5 The Fan' },
+  { school: 'San Francisco 49ers', name: 'San Francisco 49ers · KNBR 680 / 104.5', note: 'NFL flagship · at Chiefs, Sun Dec 27 3:25 pm CT', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KNBRAMAAC.aac', freq: '104.5', call: 'KNBR', desc: 'San Francisco 49ers, KNBR' },
+  { school: 'San Francisco 49ers', name: 'San Francisco 49ers · 107.7 The Bone (backup)', note: 'NFL · at Chiefs, Sun Dec 27 3:25 pm CT', fmt: 'aac', url: 'http://playerservices.streamtheworld.com/api/livestream-redirect/KSANFMAAC.aac', freq: '107.7', call: 'KSAN', desc: 'San Francisco 49ers, 107.7 The Bone' },
+  { school: 'Tampa Bay Buccaneers', name: 'Tampa Bay Buccaneers · 98 Rock', note: 'NFL flagship · at Falcons, Sun Dec 27 noon CT', fmt: 'aac', url: 'http://stream.revma.ihrhls.com/zc697', freq: '97.9', call: 'WXTB', desc: 'Tampa Bay Buccaneers, 98 Rock' },
 ];
 const STREAM_STATE = ['Off — playing FM', 'No Wi-Fi saved', 'Joining Wi-Fi…', 'Wi-Fi failed — retrying', 'Connecting…', 'Buffering…', 'Playing', 'Stream failed — retrying'];
 // Screen art: DisplayDesigner exports of screen 3 (live) and screen 20 (delayed),
